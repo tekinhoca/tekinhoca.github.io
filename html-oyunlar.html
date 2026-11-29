@@ -58,9 +58,11 @@
   ]
 }
 </script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="common.css">
-<script>(function(){var t=localStorage.getItem('th-theme');if(t)document.documentElement.setAttribute('data-theme',t);})();</script>
+<script>(function(){try{var t=localStorage.getItem('th-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
@@ -103,19 +105,14 @@ main { max-width: 960px; }
     var(--rust);
   border-left: 3px solid var(--gold);
   border-radius: 0 4px 4px 0;
-  padding: 14px 18px;
-  margin-bottom: 32px;
-  line-height: 1.85;
+  padding: 10px 18px;
+  margin: 28px 0 0;
+  line-height: 1.7;
 }
 .info-note p { margin: 0; }
-.info-note:last-child { margin-bottom: 0; }
 [data-theme="dark"] .info-note { color: var(--on-dark); }
 [data-theme="dark"] .cat-label { color: var(--on-dark); }
 [data-theme="dark"] .game-thumb-label { color: var(--on-dark); }
-
-/* ── DİKKAT TESTLERİ — geniş tanıtım kartı ── */
-/* (attention-card stili artık kullanılmıyor; tüm "Eğlenceli Oyunlar" kartları
-   diğer kategorilerle aynı svg tabanlı .game-thumb yapısını kullanır.) */
 
 .cat-header {
   display: flex;
@@ -168,47 +165,22 @@ main { max-width: 960px; }
   overflow: hidden;
   box-shadow: 2px 3px 8px var(--shadow);
   transition: transform 0.2s, box-shadow 0.2s, border-top-color 0.2s;
-  animation: none;
   background: var(--aged);
+  display: block;
 }
-.game-thumb:hover {
-  transform: translateY(-4px);
-  box-shadow: 4px 8px 18px var(--shadow);
-  border-top-color: var(--rust);
-}
-.game-thumb.coming-soon {
-  cursor: default;
-  opacity: 0.55;
-  filter: grayscale(45%);
-}
-.game-thumb.coming-soon:hover {
-  transform: none;
-  box-shadow: 2px 3px 8px var(--shadow);
-  border-top-color: var(--gold);
+a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { color: inherit; text-decoration: none; }
+.game-thumb:focus-visible { outline: 2px solid var(--rust); outline-offset: 3px; }
+[data-theme="dark"] .game-thumb:focus-visible { outline-color: var(--gold); }
+@media (hover: hover) {
+  .game-thumb:hover {
+    transform: translateY(-4px);
+    box-shadow: 4px 8px 18px var(--shadow);
+    border-top-color: var(--rust);
+  }
 }
 .thumb-wrap {
   position: relative;
   line-height: 0;
-}
-.thumb-wrap svg {
-  width: 100%;
-  aspect-ratio: 4/3;
-  display: block;
-  color-scheme: only light; /* Tarayıcı koyu mod filtresini SVG'lere uygulama */
-}
-.badge-soon {
-  position: absolute;
-  top: 6px; right: 6px;
-  background: var(--rust);
-  color: var(--cream);
-  font-family: 'Source Serif 4', serif;
-  font-size: 0.58rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  padding: 2px 6px;
-  border-radius: 2px;
-  border: 1px solid var(--gold);
 }
 .game-thumb-label {
   font-family: 'Playfair Display', serif;
@@ -251,7 +223,7 @@ main { max-width: 960px; }
   cursor:pointer;
   transition:background .18s,border-color .18s,transform .18s;
 }
-.game-category-button:hover { border-left-color:var(--rust); transform:translateY(-1px); }
+@media (hover: hover) { .game-category-button:hover { border-left-color:var(--rust); transform:translateY(-1px); } }
 .game-category-button[aria-expanded="true"] { background:var(--aged); border-color:var(--rust); border-left-color:var(--rust); }
 .category-button-label { flex:1; line-height:1.35; }
 .category-chevron { flex:0 0 auto; font-size:1.15rem; line-height:1; transition:transform .18s; }
@@ -266,13 +238,18 @@ main { max-width: 960px; }
 .thumb-wrap { aspect-ratio:16 / 9; overflow:hidden; background:#101014; }
 .game-thumb-svg { width:100%; height:100%; aspect-ratio:16 / 9; display:block; object-fit:contain; color-scheme:only light; }
 
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .game-thumb, .game-category-button, .category-chevron { transition: none; }
+}
+
 @media (max-width:700px) {
   .game-category-nav { display:none; }
   .game-category { display:block; margin-bottom:12px; }
   .game-category-mobile-button {
     display:flex;
     width:100%;
-    min-height:48px;
+    min-height:46px;
     margin:0 0 10px;
     padding:9px 13px;
     text-align:left;
@@ -285,9 +262,6 @@ main { max-width: 960px; }
   .game-category-button { min-height:48px; padding:8px 10px; }
   .game-category-mobile-button { display:none; }
   .game-category { margin-bottom:18px; }
-}
-@media (max-width:700px) and (orientation:portrait) {
-  .game-category-mobile-button { min-height:46px; }
 }
 
 
@@ -317,12 +291,6 @@ main { max-width: 960px; }
     <span aria-hidden="true"> › </span>
     <span class="current" aria-current="page">Mantık ve Zekâ Oyunları</span>
 </p>
-  <div class="info-note">
-    <p>Sayfadaki tüm içerik, yapay zeka araçları kullanılarak benim tarafımdan hazırlandı.</p>
-    <p>Oyunlar herhangi bir eklenti gerektirmezler; tüm cihazlarda tarayıcı üzerinden sorunsuz çalışırlar.</p>
-    <p>İki oyunculu oyunları ekranı sırayla kullanarak oynayabilirsiniz.</p>
-  </div>
-
   <nav class="game-category-nav" aria-label="Oyun kategorileri">
     <button type="button" class="game-category-button" data-category="eglencelik" aria-expanded="false"><span class="category-button-label">EĞLENCELİK<br>OYUNLAR</span><span class="category-chevron" aria-hidden="true">⌄</span></button>
     <button type="button" class="game-category-button" data-category="tahta-strateji" aria-expanded="false"><span class="category-button-label">TAHTA VE<br>STRATEJİ</span><span class="category-chevron" aria-hidden="true">⌄</span></button>
@@ -330,7 +298,7 @@ main { max-width: 960px; }
     <button type="button" class="game-category-button" data-category="geometrik-mekanik" aria-expanded="false"><span class="category-button-label">GEOMETRİK VE<br>MEKANİK</span><span class="category-chevron" aria-hidden="true">⌄</span></button>
   </nav>
 
-  <!-- ── EĞLENCELİ OYUNLAR ── -->
+  <!-- ── EĞLENCELİK OYUNLAR ── -->
 <section class="game-category" id="eglencelik">
   <button type="button" class="game-category-button game-category-mobile-button" data-category="eglencelik" aria-expanded="false"><span class="category-button-label">EĞLENCELİK<br>OYUNLAR</span><span class="category-chevron" aria-hidden="true">⌄</span></button>
   <div class="game-category-content" hidden>
@@ -341,45 +309,43 @@ main { max-width: 960px; }
   <div class="games-grid">
 
     <!-- DİKKAT TESTLERİ -->
-    <div class="game-thumb" data-game="dikkat-testi" data-title="Dikkat Seti">
+    <a class="game-thumb" href="html-oyunlar/dikkat-testi.html" target="_blank" rel="noopener" data-game="dikkat-testi" data-title="Dikkat Seti">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/dikkat-testi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0e0a;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/dikkat-testi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0e0a;">
       </div>
       <div class="game-thumb-label">Dikkat Seti</div>
-    </div>
+    </a>
 
     <!-- ZİNCİR OYUNU -->
-    <div class="game-thumb" data-game="zincir" data-title="Zincir Oyunu">
+    <a class="game-thumb" href="html-oyunlar/zincir.html" target="_blank" rel="noopener" data-game="zincir" data-title="Zincir Oyunu">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/zincir.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0c130a;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/zincir.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0c130a;">
       </div>
       <div class="game-thumb-label">Zincir Oyunu</div>
-    </div>
+    </a>
 
     <!-- SİHİRLİ KARTLAR -->
-    <div class="game-thumb" data-game="sihirli-kartlar" data-title="Sihirli Kartlar">
+    <a class="game-thumb" href="html-oyunlar/sihirli-kartlar.html" target="_blank" rel="noopener" data-game="sihirli-kartlar" data-title="Sihirli Kartlar">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/sihirli-kartlar.svg" alt="" width="400" height="300" decoding="async" style="background-color:#090714;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/sihirli-kartlar.svg" alt="" width="400" height="300" decoding="async" style="background-color:#090714;">
       </div>
       <div class="game-thumb-label">Sihirli Kartlar</div>
-    </div>
+    </a>
 
     <!-- SİHİRLİ KÜRE -->
-    <div class="game-thumb" data-game="sihirli-kure" data-title="Sihirli Küre">
+    <a class="game-thumb" href="html-oyunlar/sihirli-kure.html" target="_blank" rel="noopener" data-game="sihirli-kure" data-title="Sihirli Küre">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/sihirli-kure.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0a14;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/sihirli-kure.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0a14;">
       </div>
       <div class="game-thumb-label">Sihirli Küre</div>
-    </div>
+    </a>
 
   </div>
-
-  <!-- ── TAHTA VE STRATEJİ ── -->
-
 
   </div>
 </section>
 
+  <!-- ── TAHTA VE STRATEJİ ── -->
 <section class="game-category" id="tahta-strateji">
   <button type="button" class="game-category-button game-category-mobile-button" data-category="tahta-strateji" aria-expanded="false"><span class="category-button-label">TAHTA VE<br>STRATEJİ</span><span class="category-chevron" aria-hidden="true">⌄</span></button>
   <div class="game-category-content" hidden>
@@ -390,93 +356,91 @@ main { max-width: 960px; }
   <div class="games-grid g10">
 
     <!-- SATRANÇ -->
-    <div class="game-thumb" data-game="satranc" data-title="Satranç">
+    <a class="game-thumb" href="html-oyunlar/satranc.html" target="_blank" rel="noopener" data-game="satranc" data-title="Satranç">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/satranc.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0f17;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/satranc.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0f17;">
       </div>
       <div class="game-thumb-label">Satranç</div>
-    </div>
+    </a>
 
     <!-- TÜRK DAMASI -->
-    <div class="game-thumb" data-game="turk-damasi" data-title="Türk Daması">
+    <a class="game-thumb" href="html-oyunlar/turk-damasi.html" target="_blank" rel="noopener" data-game="turk-damasi" data-title="Türk Daması">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/turk-damasi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#140b08;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/turk-damasi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#140b08;">
       </div>
       <div class="game-thumb-label">Türk Daması</div>
-    </div>
+    </a>
 
     <!-- KLASİK TAVLA -->
-    <div class="game-thumb" data-game="tavla" data-title="Klasik Tavla">
+    <a class="game-thumb" href="html-oyunlar/tavla.html" target="_blank" rel="noopener" data-game="tavla" data-title="Klasik Tavla">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/tavla.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0c08;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/tavla.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0c08;">
       </div>
       <div class="game-thumb-label">Klasik Tavla</div>
-    </div>
+    </a>
 
     <!-- MANGALA -->
-    <div class="game-thumb" data-game="mangala" data-title="Mangala">
+    <a class="game-thumb" href="html-oyunlar/mangala.html" target="_blank" rel="noopener" data-game="mangala" data-title="Mangala">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/mangala.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0703;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/mangala.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0703;">
       </div>
       <div class="game-thumb-label">Mangala</div>
-    </div>
+    </a>
 
     <!-- REVERSİ -->
-    <div class="game-thumb" data-game="reversi" data-title="Reversi">
+    <a class="game-thumb" href="html-oyunlar/reversi.html" target="_blank" rel="noopener" data-game="reversi" data-title="Reversi">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/reversi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#08140a;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/reversi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#08140a;">
       </div>
       <div class="game-thumb-label">Reversi</div>
-    </div>
+    </a>
 
     <!-- MAYIN TARLASI -->
-    <div class="game-thumb" data-game="mayin-tarlasi" data-title="Mayın Tarlası">
+    <a class="game-thumb" href="html-oyunlar/mayin-tarlasi.html" target="_blank" rel="noopener" data-game="mayin-tarlasi" data-title="Mayın Tarlası">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/mayin-tarlasi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#07080b;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/mayin-tarlasi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#07080b;">
       </div>
       <div class="game-thumb-label">Mayın Tarlası</div>
-    </div>
+    </a>
 
     <!-- 9 TAŞ -->
-    <div class="game-thumb" data-game="dokuz-tas" data-title="Dokuz Taş">
+    <a class="game-thumb" href="html-oyunlar/dokuz-tas.html" target="_blank" rel="noopener" data-game="dokuz-tas" data-title="Dokuz Taş">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/dokuz-tas.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0818;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/dokuz-tas.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0818;">
       </div>
       <div class="game-thumb-label">Dokuz Taş</div>
-    </div>
+    </a>
 
     <!-- BEŞ TAŞ -->
-    <div class="game-thumb" data-game="bes-tas" data-title="Beş Taş">
+    <a class="game-thumb" href="html-oyunlar/bes-tas.html" target="_blank" rel="noopener" data-game="bes-tas" data-title="Beş Taş">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/bes-tas.svg" alt="" width="400" height="300" decoding="async" style="background-color:#1a1612;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/bes-tas.svg" alt="" width="400" height="300" decoding="async" style="background-color:#1a1612;">
       </div>
       <div class="game-thumb-label">Beş Taş</div>
-    </div>
+    </a>
 
     <!-- SOKOBAN -->
-    <div class="game-thumb" data-game="sokoban" data-title="Sokoban">
+    <a class="game-thumb" href="html-oyunlar/sokoban.html" target="_blank" rel="noopener" data-game="sokoban" data-title="Sokoban">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/sokoban.svg" alt="" width="400" height="300" decoding="async" style="background-color:#1b2831;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/sokoban.svg" alt="" width="400" height="300" decoding="async" style="background-color:#1b2831;">
       </div>
       <div class="game-thumb-label">Sokoban</div>
-    </div>
+    </a>
 
     <!-- IŞIKLARI SÖNDÜR -->
-    <div class="game-thumb" data-game="isiklari-sondur" data-title="Işıkları Söndür">
+    <a class="game-thumb" href="html-oyunlar/isiklari-sondur.html" target="_blank" rel="noopener" data-game="isiklari-sondur" data-title="Işıkları Söndür">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/isiklari-sondur.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0a0e;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/isiklari-sondur.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0a0e;">
       </div>
       <div class="game-thumb-label">Işıkları Söndür</div>
-    </div>
+    </a>
 
   </div>
-
-  <!-- ── KÂĞIT VE KALEM ── -->
-
 
   </div>
 </section>
 
+  <!-- ── KÂĞIT VE KALEM ── -->
 <section class="game-category" id="kagit-kalem">
   <button type="button" class="game-category-button game-category-mobile-button" data-category="kagit-kalem" aria-expanded="false"><span class="category-button-label">KÂĞIT VE<br>KALEM</span><span class="category-chevron" aria-hidden="true">⌄</span></button>
   <div class="game-category-content" hidden>
@@ -487,77 +451,75 @@ main { max-width: 960px; }
   <div class="games-grid">
 
     <!-- SAYI HEDEFİ -->
-    <div class="game-thumb" data-game="sayi-hedefi" data-title="Sayı Hedefi">
+    <a class="game-thumb" href="html-oyunlar/sayi-hedefi.html" target="_blank" rel="noopener" data-game="sayi-hedefi" data-title="Sayı Hedefi">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/sayi-hedefi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0c08;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/sayi-hedefi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0c08;">
       </div>
       <div class="game-thumb-label">Sayı Hedefi</div>
-    </div>
+    </a>
 
     <!-- ŞİFREYİ BUL -->
-    <div class="game-thumb" data-game="sifreyibul" data-title="Şifreyi Bul">
+    <a class="game-thumb" href="html-oyunlar/sifreyibul.html" target="_blank" rel="noopener" data-game="sifreyibul" data-title="Şifreyi Bul">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/sifreyibul.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0a0a;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/sifreyibul.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0e0a0a;">
       </div>
       <div class="game-thumb-label">Şifreyi Bul</div>
-    </div>
+    </a>
 
     <!-- RAKAM AVCISI -->
-    <div class="game-thumb" data-game="rakam-avcisi" data-title="Rakam Avcısı">
+    <a class="game-thumb" href="html-oyunlar/rakam-avcisi.html" target="_blank" rel="noopener" data-game="rakam-avcisi" data-title="Rakam Avcısı">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/rakam-avcisi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0e0a;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/rakam-avcisi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0e0a;">
       </div>
       <div class="game-thumb-label">Rakam Avcısı</div>
-    </div>
+    </a>
 
     <!-- SUDOKU -->
-    <div class="game-thumb" data-game="sudoku" data-title="Sudoku">
+    <a class="game-thumb" href="html-oyunlar/sudoku.html" target="_blank" rel="noopener" data-game="sudoku" data-title="Sudoku">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/sudoku.svg" alt="" width="400" height="300" decoding="async" style="background-color:#080e1c;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/sudoku.svg" alt="" width="400" height="300" decoding="async" style="background-color:#080e1c;">
       </div>
       <div class="game-thumb-label">Sudoku</div>
-    </div>
+    </a>
 
     <!-- FUTOŞİKİ -->
-    <div class="game-thumb" data-game="futoshiki" data-title="Futoshiki">
+    <a class="game-thumb" href="html-oyunlar/futoshiki.html" target="_blank" rel="noopener" data-game="futoshiki" data-title="Futoshiki">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/futoshiki.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0d0a1c;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/futoshiki.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0d0a1c;">
       </div>
       <div class="game-thumb-label">Futoshiki</div>
-    </div>
+    </a>
 
     <!-- KAKURO -->
-    <div class="game-thumb" data-game="kakuro" data-title="Kakuro">
+    <a class="game-thumb" href="html-oyunlar/kakuro.html" target="_blank" rel="noopener" data-game="kakuro" data-title="Kakuro">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/kakuro.svg" alt="" width="400" height="300" decoding="async" style="background-color:#150d07;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/kakuro.svg" alt="" width="400" height="300" decoding="async" style="background-color:#150d07;">
       </div>
       <div class="game-thumb-label">Kakuro</div>
-    </div>
+    </a>
 
     <!-- MATDOKU -->
-    <div class="game-thumb" data-game="matdoku" data-title="Matdoku">
+    <a class="game-thumb" href="html-oyunlar/matdoku.html" target="_blank" rel="noopener" data-game="matdoku" data-title="Matdoku">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/matdoku.svg" alt="" width="400" height="300" decoding="async" style="background-color:#08130f;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/matdoku.svg" alt="" width="400" height="300" decoding="async" style="background-color:#08130f;">
       </div>
       <div class="game-thumb-label">Matdoku</div>
-    </div>
+    </a>
 
     <!-- NIM -->
-    <div class="game-thumb" data-game="nim" data-title="Nim">
+    <a class="game-thumb" href="html-oyunlar/nim.html" target="_blank" rel="noopener" data-game="nim" data-title="Nim">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/nim.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0b1022;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/nim.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0b1022;">
       </div>
       <div class="game-thumb-label">Nim Oyunu</div>
-    </div>
+    </a>
 
   </div>
-
-  <!-- ── GEOMETRİK VE MEKANİK ── -->
-
 
   </div>
 </section>
 
+  <!-- ── GEOMETRİK VE MEKANİK ── -->
 <section class="game-category" id="geometrik-mekanik">
   <button type="button" class="game-category-button game-category-mobile-button" data-category="geometrik-mekanik" aria-expanded="false"><span class="category-button-label">GEOMETRİK VE<br>MEKANİK</span><span class="category-chevron" aria-hidden="true">⌄</span></button>
   <div class="game-category-content" hidden>
@@ -568,36 +530,36 @@ main { max-width: 960px; }
   <div class="games-grid">
 
     <!-- HANOİ -->
-    <div class="game-thumb" data-game="hanoi" data-title="Hanoi Kulesi">
+    <a class="game-thumb" href="html-oyunlar/hanoi.html" target="_blank" rel="noopener" data-game="hanoi" data-title="Hanoi Kulesi">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/hanoi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0d1f;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/hanoi.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a0d1f;">
       </div>
       <div class="game-thumb-label">Hanoi Kulesi</div>
-    </div>
+    </a>
 
     <!-- SOLO TEST -->
-    <div class="game-thumb" data-game="solo-test" data-title="Solo Test">
+    <a class="game-thumb" href="html-oyunlar/solo-test.html" target="_blank" rel="noopener" data-game="solo-test" data-title="Solo Test">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/solo-test.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0b0805;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/solo-test.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0b0805;">
       </div>
       <div class="game-thumb-label">Solo Test</div>
-    </div>
+    </a>
 
     <!-- 15-PUZZLE -->
-    <div class="game-thumb" data-game="15-puzzle" data-title="15-Puzzle">
+    <a class="game-thumb" href="html-oyunlar/15-puzzle.html" target="_blank" rel="noopener" data-game="15-puzzle" data-title="15-Puzzle">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/15-puzzle.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a1020;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/15-puzzle.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0a1020;">
       </div>
       <div class="game-thumb-label">15-Puzzle</div>
-    </div>
+    </a>
 
     <!-- PENTOMİNO -->
-    <div class="game-thumb" data-game="pentomino" data-title="Pentomino">
+    <a class="game-thumb" href="html-oyunlar/pentomino.html" target="_blank" rel="noopener" data-game="pentomino" data-title="Pentomino">
       <div class="thumb-wrap">
-        <img class="game-thumb-svg" data-svg="html-oyunlar-gorselleri/pentomino.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0b0f2a;">
+        <img class="game-thumb-svg" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" data-svg="html-oyunlar-gorselleri/pentomino.svg" alt="" width="400" height="300" decoding="async" style="background-color:#0b0f2a;">
       </div>
       <div class="game-thumb-label">Pentomino</div>
-    </div>
+    </a>
 
   </div>
 
@@ -607,9 +569,10 @@ main { max-width: 960px; }
 </section>
 
   <div class="info-note">
-    <p>Kaynak göstermek şartıyla paylaşabilir, kendi sitenizde kullanabilirsiniz.</p>
-    <p>Lütfen kopyalamak, değiştirmek, geliştirmek için izin isteyiniz.</p>
-    <p>Hata bildirimi ve ekleme/geliştirme önerileriniz için HAKKIMDA sayfasından bana ulaşabilirsiniz. 👇</p>
+    <p>Sayfadaki tüm içerik, yapay zeka araçları kullanılarak benim tarafımdan hazırlandı.</p>
+    <p>Oyunlar herhangi bir eklenti gerektirmezler; tüm cihazlarda internet tarayıcı üzerinden sorunsuz çalışırlar.</p>
+    <p>Kaynak göstermek şartıyla paylaşabilir, kendi sitenizde kullanabilirsiniz; kopyalamak, değiştirmek, geliştirmek için lütfen izin isteyiniz.</p>
+    <p>Hata bildirimi ve önerileriniz için HAKKIMDA sayfasından bana ulaşabilirsiniz. 👇</p>
   </div>
 
 </main>
@@ -620,13 +583,18 @@ main { max-width: 960px; }
   <p><a href="hakkimda.html">HAKKIMDA</a></p>
 </footer>
 
-<button id="back-to-top" title="Başa dön">↑</button>
+<button type="button" id="back-to-top" title="Başa dön" aria-label="Başa dön">↑</button>
 
 <script src="menu.js"></script>
 <script>
+  // Kullanıcı sistemde "hareketi azalt" seçtiyse kaydırma animasyonsuz yapılır.
+  function scrollBehavior() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  }
+
   const btn = document.getElementById('back-to-top');
   window.addEventListener('scroll', function(){ btn.classList.toggle('visible', window.scrollY > 300); });
-  btn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: 'smooth' }); });
+  btn.addEventListener('click', function(){ window.scrollTo({ top: 0, behavior: scrollBehavior() }); });
 
   // Kategori seçimi: masaüstü/tablette üstte sabit buton grubu,
   // mobilde ise her kategorinin kendi başlığı ve içeriği kullanılır.
@@ -634,8 +602,29 @@ main { max-width: 960px; }
   const desktopCategoryButtons = Array.from(document.querySelectorAll('.game-category-nav .game-category-button'));
   const mobileCategoryButtons = Array.from(document.querySelectorAll('.game-category-mobile-button'));
   const gameCategories = Array.from(document.querySelectorAll('.game-category'));
-  const inlineMobileQuery = window.matchMedia('(max-width:700px) and (orientation:portrait)');
+  // CSS'teki mobil düzenle birebir aynı koşul: dar ekran, ve (dikey yön ya da yükseklik > 500px).
+  // (Yatay ve yüksekliği ≤ 500px olan telefonlarda masaüstü düzeni 2×2 butonla kullanılır.)
+  const inlineMobileQuery = window.matchMedia('(max-width:700px) and (orientation:portrait), (max-width:700px) and (min-height:501px)');
   let activeCategoryId = null;
+
+  // sessionStorage erişimi engelli olabilir (gizlilik ayarları vb.); hata sayfayı bozmasın.
+  function ssGet(key) {
+    try { return sessionStorage.getItem(key); } catch (e) { return null; }
+  }
+  function ssSet(key, value) {
+    try { sessionStorage.setItem(key, value); } catch (e) {}
+  }
+  function ssRemove(key) {
+    try { sessionStorage.removeItem(key); } catch (e) {}
+  }
+
+  // Açık kategori bu sekme oturumunda saklanır: sayfa yenilense veya
+  // bellekten atılan sekme yeniden açılsa da aynı kategori açık kalır.
+  const ACTIVE_CATEGORY_KEY = 'th-html-oyunlar-active-category';
+  function saveActiveCategory() {
+    if (activeCategoryId) ssSet(ACTIVE_CATEGORY_KEY, activeCategoryId);
+    else ssRemove(ACTIVE_CATEGORY_KEY);
+  }
 
   function updateSiteNavHeight() {
     const siteNav = document.getElementById('site-nav');
@@ -651,11 +640,10 @@ main { max-width: 960px; }
   }
 
   function loadCategoryImages(section) {
+    // <img>'ler geçerli HTML için saydam 1×1 yer tutucu src ile gelir; gerçek adres data-svg'dedir.
     section.querySelectorAll('img.game-thumb-svg[data-svg]').forEach(function(img) {
-      if (!img.getAttribute('src')) {
-        img.setAttribute('src', img.dataset.svg);
-        img.removeAttribute('data-svg');
-      }
+      img.setAttribute('src', img.dataset.svg);
+      img.removeAttribute('data-svg');
     });
   }
 
@@ -679,20 +667,29 @@ main { max-width: 960px; }
 
     activeCategoryId = activeCategoryId === categoryId ? null : categoryId;
     syncCategoryLayout();
+    saveActiveCategory();
     if (!activeCategoryId) return;
 
     loadCategoryImages(target);
     updateSiteNavHeight();
 
     const isInlineMobile = inlineMobileQuery.matches;
-    const scrollTarget = isInlineMobile
-      ? target.querySelector('.game-category-mobile-button')
-      : desktopCategoryNav;
     const nav = document.getElementById('site-nav');
     const navHeight = nav ? nav.getBoundingClientRect().height : 0;
-    if (scrollTarget) {
-      const top = scrollTarget.getBoundingClientRect().top + window.pageYOffset - navHeight - 8;
-      window.scrollTo({ top:Math.max(0, top), behavior:'smooth' });
+    let anchorTop = null; // hedef elemanın sayfa başından uzaklığı
+    if (isInlineMobile) {
+      const mobileButton = target.querySelector('.game-category-mobile-button');
+      if (mobileButton) anchorTop = mobileButton.getBoundingClientRect().top + window.pageYOffset;
+    } else if (desktopCategoryNav) {
+      // Kategori çubuğu sticky olduğunda getBoundingClientRect() değeri sabit kalır ve
+      // yanıltıcıdır. Bu yüzden çubuğun doğal konumunu, ondan sonra gelen bölümün
+      // konumundan, çubuğun yüksekliği ve alt boşluğu çıkarılarak hesapla.
+      const barHeight = desktopCategoryNav.getBoundingClientRect().height;
+      const barMargin = parseFloat(window.getComputedStyle(desktopCategoryNav).marginBottom) || 0;
+      anchorTop = target.getBoundingClientRect().top + window.pageYOffset - barHeight - barMargin;
+    }
+    if (anchorTop !== null) {
+      window.scrollTo({ top:Math.max(0, anchorTop - navHeight - 8), behavior:scrollBehavior() });
     }
   }
 
@@ -711,35 +708,21 @@ main { max-width: 960px; }
   }
   syncCategoryLayout();
 
-  const GAME_FILES = {
-    'zincir':        'html-oyunlar/zincir.html',
-    'mangala':       'html-oyunlar/mangala.html',
-    'turk-damasi':   'html-oyunlar/turk-damasi.html',
-    'satranc':       'html-oyunlar/satranc.html',
-    'hanoi':         'html-oyunlar/hanoi.html',
-    'reversi':       'html-oyunlar/reversi.html',
-    'dokuz-tas':     'html-oyunlar/dokuz-tas.html',
-    'sokoban':       'html-oyunlar/sokoban.html',
-    'tavla':         'html-oyunlar/tavla.html',
-    'isiklari-sondur':'html-oyunlar/isiklari-sondur.html',
-    'bes-tas':       'html-oyunlar/bes-tas.html',
-    'mayin-tarlasi': 'html-oyunlar/mayin-tarlasi.html',
-    'sudoku':        'html-oyunlar/sudoku.html',
-    'futoshiki':     'html-oyunlar/futoshiki.html',
-    'kakuro':        'html-oyunlar/kakuro.html',
-    'matdoku':       'html-oyunlar/matdoku.html',
-    'sifreyibul':    'html-oyunlar/sifreyibul.html',
-    'rakam-avcisi':  'html-oyunlar/rakam-avcisi.html',
-    'sayi-hedefi':   'html-oyunlar/sayi-hedefi.html',
-    'nim':           'html-oyunlar/nim.html',
-    'pentomino':     'html-oyunlar/pentomino.html',
-    'solo-test':     'html-oyunlar/solo-test.html',
-    '15-puzzle':     'html-oyunlar/15-puzzle.html',
-    'dikkat-testi':  'html-oyunlar/dikkat-testi.html',
-    'sihirli-kartlar':'html-oyunlar/sihirli-kartlar.html',
-    'sihirli-kure':  'html-oyunlar/sihirli-kure.html',
-  };
+  // Kayıtlı kategoriyi geri aç (kaydırma konumu bundan sonra, pageshow'da uygulanır).
+  (function restoreActiveCategory() {
+    const savedId = ssGet(ACTIVE_CATEGORY_KEY);
+    if (!savedId) return;
+    const section = gameCategories.find(function (item) { return item.id === savedId; });
+    if (!section) {
+      ssRemove(ACTIVE_CATEGORY_KEY);
+      return;
+    }
+    activeCategoryId = savedId;
+    syncCategoryLayout();
+    loadCategoryImages(section);
+  })();
 
+  
   // Mobil tarayıcılarda yeni sekmeden dönüldüğünde oluşabilen
   // kaydırma konumu sapmasını önlemek için açılış konumunu sakla.
   const GAME_PAGE_SCROLL_KEY = 'th-html-oyunlar-return-scroll';
@@ -747,19 +730,18 @@ main { max-width: 960px; }
   function restoreGamePageScroll(){
     if (document.visibilityState !== 'visible') return;
 
-    let saved;
+    let saved = ssGet(GAME_PAGE_SCROLL_KEY);
+    if (!saved) return;
     try {
-      saved = sessionStorage.getItem(GAME_PAGE_SCROLL_KEY);
-      if (!saved) return;
       saved = JSON.parse(saved);
     } catch (e) {
-      sessionStorage.removeItem(GAME_PAGE_SCROLL_KEY);
+      ssRemove(GAME_PAGE_SCROLL_KEY);
       return;
     }
 
     const y = Number(saved && saved.y);
     if (!Number.isFinite(y) || y < 0) {
-      sessionStorage.removeItem(GAME_PAGE_SCROLL_KEY);
+      ssRemove(GAME_PAGE_SCROLL_KEY);
       return;
     }
 
@@ -771,7 +753,7 @@ main { max-width: 960px; }
         setTimeout(function(){ window.scrollTo(0, y); }, 80);
         setTimeout(function(){
           window.scrollTo(0, y);
-          sessionStorage.removeItem(GAME_PAGE_SCROLL_KEY);
+          ssRemove(GAME_PAGE_SCROLL_KEY);
         }, 250);
       });
     });
@@ -782,22 +764,39 @@ main { max-width: 960px; }
     if (document.visibilityState === 'visible') restoreGamePageScroll();
   });
 
-  document.querySelectorAll('.game-thumb:not(.coming-soon)').forEach(function(card){
-    card.addEventListener('click', function(){
-      const file = GAME_FILES[card.dataset.game];
-      if (!file) return;
-
-      try {
-        sessionStorage.setItem(GAME_PAGE_SCROLL_KEY, JSON.stringify({
-          y: window.scrollY
-        }));
-      } catch (e) {
-        // Depolama kullanılamasa da oyunun yeni sekmede açılması sürsün.
-      }
-
-      window.open(file, '_blank');
+  // Kartlar gerçek bağlantılardır (<a target="_blank" rel="noopener">); oyunu tarayıcı açar.
+  // Burada yalnızca sade sol tıklamada kaydırma konumu saklanır. Orta tık veya Ctrl/⌘/Shift/Alt
+  // ile tıklamada bu sekmeden ayrılınmadığı için konum saklanmaz.
+  document.querySelectorAll('a.game-thumb[href]').forEach(function(card){
+    card.addEventListener('click', function(e){
+      if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+      ssSet(GAME_PAGE_SCROLL_KEY, JSON.stringify({ y: window.scrollY }));
     });
   });
+
+  // Önceden yükleme: sayfa tamamen yüklendikten ve tarayıcı boşa çıktıktan sonra,
+  // henüz açılmamış kategorilerin görselleri arka planda (görünmeden) indirilir.
+  // Veri tasarrufu açıksa veya bağlantı 2G düzeyindeyse yapılmaz.
+  function runWhenIdle(fn) {
+    if ('requestIdleCallback' in window) window.requestIdleCallback(fn, { timeout: 3000 });
+    else setTimeout(fn, 1500);
+  }
+  function prefetchCategoryImages() {
+    const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+    if (conn && (conn.saveData || /(^|-)2g$/.test(conn.effectiveType || ''))) return;
+
+    const queue = gameCategories.filter(function(section) {
+      return section.querySelector('img.game-thumb-svg[data-svg]');
+    });
+    (function next() {
+      const section = queue.shift();
+      if (!section) return;
+      loadCategoryImages(section);   // zaten yüklenmişse işlem yapmaz
+      runWhenIdle(next);             // her boşta kalma aralığında bir kategori
+    })();
+  }
+  if (document.readyState === 'complete') runWhenIdle(prefetchCategoryImages);
+  else window.addEventListener('load', function(){ runWhenIdle(prefetchCategoryImages); }, { once: true });
 </script>
 </body>
 </html>
