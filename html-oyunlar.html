@@ -58,11 +58,10 @@
   ]
 }
 </script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Source+Serif+4:opsz,wght@8..60,300;8..60,400;8..60,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="common.css">
 <script>(function(){try{var t=localStorage.getItem('th-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<noscript><style>.featured-game-banner{display:none}</style></noscript>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
@@ -120,7 +119,6 @@ main { max-width: 960px; }
   gap: 12px;
   margin: 36px 0 16px;
 }
-.cat-header:first-of-type { margin-top: 0; }
 .cat-label {
   font-family: 'Playfair Display', serif;
   font-size: 0.72rem;
@@ -202,10 +200,7 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   position:sticky;
   top:var(--site-nav-height,56px);
   z-index:30;
-  background:var(--bg, #f4efe3);
-}
-[data-theme="dark"] .game-category-nav {
-  background:var(--bg, #14110b);
+  background:var(--cream); /* common.css'teki sayfa zemini; gece modunda kendiliğinden değişir */
 }
 .game-category-button {
   display:flex;
@@ -289,11 +284,6 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
 .thumb-wrap { aspect-ratio:16 / 9; overflow:hidden; background:#101014; }
 .game-thumb-svg { width:100%; height:100%; aspect-ratio:16 / 9; display:block; object-fit:contain; color-scheme:only light; }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto !important; }
-  .game-thumb, .game-category-button, .category-chevron { transition: none; }
-}
-
 @media (max-width:700px) {
   .game-category-nav { display:none; }
   .game-category { display:block; margin-bottom:12px; }
@@ -319,6 +309,7 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
 
 /* ── ÖNERİ B: ÖNE ÇIKAN / RASTGELE OYUN VİTRİNİ ── */
 .featured-game-banner {
+  visibility: hidden; /* JS ilk oyunu seçince .is-ready eklenir */
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -331,6 +322,7 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   background: linear-gradient(135deg, var(--cream), var(--aged));
   box-shadow: 2px 3px 10px var(--shadow);
 }
+.featured-game-banner.is-ready { visibility: visible; }
 [data-theme="dark"] .featured-game-banner {
   background: linear-gradient(135deg, #5a4519, #43330f);
   border-color: rgba(200, 150, 12, 0.6);
@@ -409,6 +401,11 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   color: var(--ink);
   opacity: 0.88;
 }
+/* "Başka Öner"de açıklama satır sayısı değişince düğmeler kaymasın diye yer ayrılır.
+   Değerler tahminidir (en uzun açıklama için gereken satır sayısı); gerekirse ayarlayın. */
+@media (max-width: 899px) { .featured-desc { min-height: calc(1.4em * 2); } }
+@media (max-width: 410px) { .featured-desc { min-height: calc(1.4em * 3); } }
+@media (max-width: 340px) { .featured-desc { min-height: calc(1.4em * 4); } }
 .featured-actions {
   display: flex;
   align-items: center;
@@ -483,12 +480,6 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
 .game-category-mobile-button .category-button-label {
   text-align: left;
 }
-.game-category-mobile-button .category-button-label br {
-  display: none;
-}
-.game-category-mobile-button .category-button-label::after {
-  content: "";
-}
 
 @media (max-width: 700px) {
   .featured-game-banner {
@@ -512,6 +503,8 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   }
 }
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .game-thumb, .game-category-button, .category-chevron,
   .featured-thumb-link, .featured-btn-shuffle, .featured-btn-play, .category-icon {
     transition: none;
   }
@@ -547,10 +540,10 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   <section class="featured-game-banner" aria-label="Öne çıkan oyun">
     <div class="featured-game-main">
       <a class="featured-thumb-link" id="featured-game-thumb-link" href="html-oyunlar/mangala.html" target="_blank" rel="noopener" aria-label="Öne çıkan oyunu aç">
-        <img id="featured-game-img" src="html-oyunlar-gorselleri/mangala.svg" alt="Mangala">
+        <img id="featured-game-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
       </a>
       <div class="featured-info">
-        <span class="featured-badge">Günün Önerisi</span>
+        <span class="featured-badge">Oyun Önerisi</span>
         <h2 class="featured-title" id="featured-game-title">Mangala</h2>
         <p class="featured-desc" id="featured-game-desc">Kuyulardaki taşları stratejik hamlelerle hazinenize toplayın.</p>
       </div>
@@ -1049,7 +1042,7 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   (function initFeaturedGame() {
     const descriptions = {
       'dikkat-testi': 'Görsel odaklanma, tepki hızı ve seçici dikkat egzersizleri.',
-      'zincir': 'Harfleri ve kavramları birbirine bağlayarak en uzun halkayı kurun.',
+      'zincir': 'Aynı öğeleri üçlü, dörtlü veya beşli gruplar halinde eşleştirin.',
       'sihirli-kartlar': 'Aklınızdan tuttuğunuz sayıyı ikili sayı sistemiyle tahmin eden klasik numara.',
       'sihirli-kure': 'Matematiksel bir örüntüyle aklınızdaki sembolü okuyan zihin küresi.',
       'satranc': 'Yapay zekâya veya arkadaşınıza karşı klasik strateji şahı.',
@@ -1069,7 +1062,7 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
       'futoshiki': 'Büyüktür-küçüktür işaretlerine uyarak sayı ızgarasını tamamlayın.',
       'kakuro': 'Çapraz toplam ipuçlarını kullanarak rakam bulmacasını çözün.',
       'matdoku': 'Aritmetik hedef ve işlem ipuçlarıyla mantık tablosunu doldurun.',
-      'nim': 'Son taşı alanın ya da bırakanın kazandığı matematiksel strateji oyunu.',
+      'nim': 'Son çöpü alanın ya da bırakanın kazandığı matematiksel strateji oyunu.',
       'hanoi': 'Diskleri kurallara uyarak en az hamlede hedef çubuğa taşıyın.',
       'solo-test': 'Piyonları birbirinin üzerinden atlatarak tahtada tek taş bırakın.',
       '15-puzzle': 'Kaydırmalı kareleri sıraya dizerek tabloyu en kısa sürede tamamlayın.',
@@ -1083,8 +1076,10 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
     const descEl = document.getElementById('featured-game-desc');
     const playBtn = document.getElementById('featured-game-play');
     const shuffleBtn = document.getElementById('featured-game-shuffle');
+    const bannerEl = document.querySelector('.featured-game-banner');
+    const infoEl = document.querySelector('.featured-info');
 
-    if (!cards.length || !thumbLink || !imgEl || !titleEl || !descEl || !playBtn || !shuffleBtn) return;
+    if (!cards.length || !thumbLink || !imgEl || !titleEl || !descEl || !playBtn || !shuffleBtn || !bannerEl || !infoEl) return;
 
     let currentIndex = -1;
 
@@ -1100,6 +1095,7 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
       const bg = innerImg ? innerImg.style.backgroundColor : '#101014';
 
       thumbLink.href = href;
+      thumbLink.setAttribute('aria-label', title + ' oyununu aç');
       playBtn.href = href;
       titleEl.textContent = title;
       descEl.textContent = descriptions[gameId] || 'Zekâ ve mantık becerilerinizi geliştiren tarayıcı oyunu.';
@@ -1131,6 +1127,11 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
     });
 
     pickRandomGame();
+    // İlk seçim bitince vitrin görünür olur. Sonraki değişimler ("Başka Öner") ekran
+    // okuyucuya duyurulsun diye aria-live ancak şimdi eklenir; sayfa açılışında duyurulmaz.
+    bannerEl.classList.add('is-ready');
+    infoEl.setAttribute('aria-live', 'polite');
+    infoEl.setAttribute('aria-atomic', 'true');
   })();
 
   // Önceden yükleme: sayfa tamamen yüklendikten ve tarayıcı boşa çıktıktan sonra,

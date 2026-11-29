@@ -27,7 +27,9 @@ const MENU_ITEMS = [
 
 // ── TEMA — localStorage'dan oku, hemen uygula (flash önleme) ──
 (function () {
-  const saved = localStorage.getItem('th-theme') || 'light';
+  // Tarayıcı site verisini engelliyorsa localStorage erişimi hata verir; menü yine de kurulsun.
+  let saved = 'light';
+  try { saved = localStorage.getItem('th-theme') || 'light'; } catch (e) {}
   document.documentElement.setAttribute('data-theme', saved);
 })();
 
@@ -52,11 +54,12 @@ const MENU_ITEMS = [
     }
 
     a.textContent = item.label;
-    if (item.href === current) a.className = "active";
+    if (item.href === current) { a.className = "active"; a.setAttribute("aria-current", "page"); }
     inner.appendChild(a);
   });
 
   nav.appendChild(inner);
+  if (!nav.hasAttribute("aria-label")) nav.setAttribute("aria-label", "Ana menü");
 
   inner.classList.remove("open");
   if (document.getElementById("burger")) {
@@ -84,15 +87,21 @@ const MENU_ITEMS = [
   let burger = document.getElementById("burger");
   if (burger) {
     burger.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg><span>MENÜ</span>';
+    function syncBurger() {
+      burger.setAttribute("aria-expanded", inner.classList.contains("open") ? "true" : "false");
+    }
+    syncBurger();
     burger.addEventListener("click", function () {
       inner.classList.toggle("open");
       burger.classList.toggle("open");
+      syncBurger();
       updateNavHeight();
     });
     document.addEventListener("click", function (e) {
       if (!nav.contains(e.target)) {
         inner.classList.remove("open");
         burger.classList.remove("open");
+        syncBurger();
         updateNavHeight();
       }
     });
@@ -100,6 +109,7 @@ const MENU_ITEMS = [
       a.addEventListener("click", function () {
         inner.classList.remove("open");
         burger.classList.remove("open");
+        syncBurger();
         updateNavHeight();
       });
     });
@@ -122,7 +132,7 @@ const MENU_ITEMS = [
   toggle.addEventListener("click", function () {
     const next = getTheme() === "dark" ? "light" : "dark";
     document.documentElement.setAttribute("data-theme", next);
-    localStorage.setItem("th-theme", next);
+    try { localStorage.setItem("th-theme", next); } catch (e) {}
     setIcon();
   });
 
