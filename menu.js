@@ -18,8 +18,8 @@ const MENU_ITEMS = [
     title: "Matematiğin",  accent: "Tarihi",             sub: "Sayıların, Şekillerin ve Fikirlerin Büyük Yolculuğu" },
   { label: "Estetik Matematik",    href: "estetik-matematik.html",
     title: "Estetik",      accent: "Matematik",          sub: "Sayıların Gizli Güzelliği" },
-  { label: "Matematik Hikayeleri", href: "matematik-hikayeleri.html",
-    title: "Matematik",    accent: "Hikayeleri",         sub: "Sayıların Ardındaki Efsaneler · Paradokslar · Deha Anları" },
+  { label: "Matematik Hikâyeleri", href: "matematik-hikayeleri.html",
+    title: "Matematik",    accent: "Hikâyeleri",         sub: "Sayıların Ardındaki Efsaneler · Paradokslar · Deha Anları" },
 ];
 // label: menüde görünen ad. title / accent / sub: kaydırma önizlemesindeki başlık kartı
 // (title normal, accent altın-italik, sub alt başlık). Yeni sayfa eklerken üçünü de doldur;
