@@ -177,7 +177,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .op-btn:active{transform:scale(.93)}
 .op-btn.op-selected{background:rgba(var(--c),.28);border-color:rgb(var(--c));color:#fff;box-shadow:0 0 16px rgba(var(--c),.6);transform:scale(1.06)}
 .history-wrap{padding:10px 14px}.history-title{font-size:12px;color:rgba(247,242,232,.5)}
-.history-item{font-size:18px;line-height:1.55;color:rgba(247,242,232,.8)}.history-item span{font-weight:700}
+.history-item{font-size:18px;line-height:1.55;color:rgba(247,242,232,.8)}
 .msg{font-size:14px;min-height:20px;color:rgba(247,242,232,.7)}
 .result-banner{padding:14px 16px}.result-banner.show{animation:pop .4s cubic-bezier(.2,1.4,.4,1)}
 .result-banner h2{font-size:20px}.result-banner p{font-size:14px;color:rgba(247,242,232,.7)}
@@ -187,7 +187,7 @@ button.primary:active{transform:scale(.97)}button.primary:disabled{opacity:.35;c
 button.primary.big{font-size:20px;padding:16px 40px;min-width:min(86%,300px)}
 button.primary.pulse{animation:btnPulse 1.8s ease-in-out infinite}
 button.a{font-size:13px;padding:10px 18px}
-#nextArea{display:none}#nextArea .primary{width:100%}
+#nextArea{display:none;gap:8px;flex-wrap:wrap}#nextArea .primary{flex:1 1 180px}
 .handoff{padding:28px 0;gap:18px}
 .handoff-tag{font-size:14px;color:rgba(247,242,232,.65)}
 .handoff-name{font-size:clamp(36px,12vw,52px);line-height:1.1;word-break:break-word}
@@ -225,12 +225,42 @@ body{height:100vh;height:100dvh;min-height:0;overflow:hidden;align-items:stretch
 .history-wrap{padding:min(10px,1.2dvh) 14px}
 .history-title{font-size:min(12px,1.6dvh)}
 .history-item{font-size:min(18px,2.6dvh);line-height:1.4}
-.result-banner{padding:min(14px,1.6dvh) 16px}
+.result-banner{padding:min(12px,1.4dvh) 14px}
 .result-banner h2{font-size:min(20px,2.8dvh)}.result-banner p{font-size:min(14px,2dvh)}
-button.primary.big{font-size:min(20px,2.8dvh);padding:min(16px,2dvh) 24px}
+button.primary.big{font-size:min(19px,2.6dvh);padding:min(14px,1.8dvh) 20px}
 .sbox{padding:min(6px,.8dvh) 10px}
 .mode-btn{padding:min(22px,3dvh) 10px}.mode-btn .mode-icon{font-size:min(30px,4dvh)}
 .handoff-name{font-size:min(52px,12vw,7dvh)}.handoff-msg{font-size:min(18px,2.6dvh)}
+
+/* ── EN KISA YOL GÖSTERİMİ & MOBİL UYUM ── */
+.sol-toggle{margin-top:8px;font-size:12px!important;padding:6px 14px!important;border-color:rgba(200,150,12,0.5)!important;color:#ffd966!important;background:rgba(200,150,12,0.14)!important}
+@media(hover:hover){.sol-toggle:hover{background:rgba(200,150,12,0.28)!important}}
+.sol-steps{display:none;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.12);text-align:left;max-height:19dvh;overflow-y:auto;scrollbar-width:none}
+.sol-steps::-webkit-scrollbar{display:none}
+.sol-steps.open{display:block;animation:fadeIn .25s ease}
+.sol-steps-title{font-size:10px;color:rgba(247,242,232,0.45);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px;text-align:center}
+.sol-step-item{font-size:min(16px,2.3dvh);line-height:1.45;color:rgba(247,242,232,0.88);text-align:center}
+
+
+/* Mobil ekranlarda (dikey veya yüksekliği kısa yatay telefonlarda) En Kısa Yolu Gör açıldığında
+   kullanıcı işlemlerini gizle ve sonuç kartını yukarı kaydır */
+@media(max-width:920px), (max-height:600px){
+  #scGame.sol-open .history-wrap{display:none!important}
+  #scGame.sol-open .result-banner{margin-top:0}
+  #scGame.sol-open .sol-steps{max-height:28dvh}
+}
+
+/* Yatay kısa mobil ekranlar için ekstra sıkılaştırma */
+@media(orientation:landscape) and (max-height:540px){
+  .target-wrap{padding:2px 0 0}
+  .result-banner{padding:8px 12px}
+  .result-banner h2{font-size:15px}
+  .result-banner p{font-size:11.5px}
+  .sol-toggle{margin-top:5px;padding:4px 12px!important;font-size:11px!important}
+  .sol-steps{margin-top:5px;padding-top:5px;max-height:26dvh}
+  .sol-step-item{font-size:13px;line-height:1.3}
+  button.primary.big{padding:9px 16px;font-size:14px}
+}
 
 /* ── Yeni: kurallar modalı, ilerleme noktaları, döküm, iki sütun, logo hover ── */
 [hidden]{display:none!important}
@@ -250,16 +280,17 @@ button.primary.big{font-size:min(20px,2.8dvh);padding:min(16px,2dvh) 24px}
 .mbox{--mw:130px;background:#0d1b0d;border:1px solid rgba(200,150,12,.5);border-radius:14px;max-width:440px;width:100%;max-height:85dvh;overflow:auto;padding:0 18px 16px;text-align:center;scrollbar-width:none;animation:pop .3s}
 .mimg{display:block;margin:0 auto;width:var(--mw);max-width:100%;max-height:34dvh;object-fit:contain;-webkit-mask-image:radial-gradient(ellipse 75% 70% at 50% 45%,#000 70%,transparent 100%);mask-image:radial-gradient(ellipse 75% 70% at 50% 45%,#000 70%,transparent 100%)}
 .mtext{font-size:14px;line-height:1.65;color:rgba(247,242,232,.84);margin:6px 0 14px;text-align:left}.mtext p{margin-bottom:7px}.mtext b{color:#ffd966}#rBtn2{min-width:var(--mw)}
-@media(min-aspect-ratio:5/4) and (min-width:700px){
+@media(orientation:landscape) and (min-aspect-ratio:5/4), (min-aspect-ratio:5/4) and (min-width:700px){
 .wrap{max-width:1100px}
-#scGame.active{display:grid;grid-template-columns:minmax(0,1fr) min(360px,36vw);grid-template-rows:auto minmax(0,1fr);column-gap:32px;row-gap:10px}
+#scGame.active{display:grid;grid-template-columns:minmax(0,1fr) min(380px,42vw);grid-template-rows:auto minmax(0,1fr);column-gap:min(32px,3vw);row-gap:min(10px,1.4dvh)}
 #gL{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:min(18px,2.4dvh);grid-column:1;grid-row:1/3;min-height:0}
-#gA{display:flex;flex-direction:column;gap:8px;grid-column:2;grid-row:1}
-#gB{display:flex;flex-direction:column;gap:8px;grid-column:2;grid-row:2;min-height:0}
+#gA{display:flex;flex-direction:column;gap:min(8px,1dvh);grid-column:2;grid-row:1}
+#gB{display:flex;flex-direction:column;gap:min(8px,1dvh);grid-column:2;grid-row:2;min-height:0}
 .target-num{font-size:min(130px,17dvh)}.cards-area{max-width:560px}
 .card{width:min(130px,15dvh);height:min(130px,15dvh);font-size:min(42px,4.8dvh)}.card.big-num{font-size:min(34px,4dvh)}
 .op-btn{width:min(92px,10.5dvh);height:min(92px,10.5dvh);font-size:min(40px,4.6dvh)}
 .history-item{font-size:min(20px,2.8dvh)}
+.sol-steps{max-height:26dvh}
 .mode-btns{display:grid;grid-template-columns:repeat(4,1fr);width:100%;max-width:900px;margin-inline:auto}}
 .cards-area.locked,.ops-area.locked{pointer-events:none}
 .ops-area.locked{opacity:.4}
@@ -271,8 +302,7 @@ button.primary.big{font-size:min(20px,2.8dvh);padding:min(16px,2dvh) 24px}
 .rarr{width:38px;height:38px;border-radius:50%;padding:0;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;flex:none;min-width:0}.rarr:disabled{opacity:.4;pointer-events:none}
 .rdots{display:flex;gap:8px}.rdots span{width:8px;height:8px;border-radius:50%;background:rgba(255,255,255,.25);transition:background .2s;cursor:pointer}.rdots span.on{background:#ffd966}
 
-/* ── Kurallar modalı: genel sığdırma (27/11/2026) ──
-   --rs (yazı/boşluk) ve --is (görsel) çarpanları; betik, içerik sığana kadar bunları kademeli küçültür. */
+/* ── Kurallar modalı: genel sığdırma (27/11/2026) ── */
 #rulesM .mbox{--rs:1;--is:1;max-height:94dvh;padding:0 calc(18px*var(--rs)) calc(14px*var(--rs))}
 #rulesM .mbox .mimg{display:block;width:calc(var(--mw,130px)*var(--is));height:auto;max-height:calc(32dvh*var(--is))}
 #rulesM .mbox .pgs{margin:calc(2px*var(--rs)) 0 calc(8px*var(--rs))}
@@ -386,7 +416,7 @@ input:focus-visible{outline:2px solid #ffd966;outline-offset:1px}
     </div>
     <div id="gB">
     <!-- Hesap geçmişi -->
-    <div class="history-wrap">
+    <div class="history-wrap" id="historyWrap">
       <div class="history-title">İşlemler</div>
       <div class="history-list" id="historyList"></div>
     </div>
@@ -397,7 +427,7 @@ input:focus-visible{outline:2px solid #ffd966;outline-offset:1px}
     <div class="br-btns" id="endBtnArea">
       <button class="a" onclick="G.timeUp(true)">⏱ Süreyi Bitir</button>
     </div>
-    <div class="br-btns" id="nextArea"><button class="primary big" id="nextBtn">İLERLE</button></div>
+    <div class="br-btns" id="nextArea"></div>
     </div>
   </div>
 
@@ -406,7 +436,7 @@ input:focus-visible{outline:2px solid #ffd966;outline-offset:1px}
     <div class="game-title">Oyun Bitti</div>
     <div class="final-scores" id="finalScores"></div>
     <div class="br-btns">
-      <button class="primary" onclick="G.showScreen('scMode')">Yeni Oyun</button>
+      <button class="primary" onclick="G.goMainMenu()">ANA MENÜ</button>
       <button class="a" onclick="openRules()">ⓘ Kurallar</button>
     </div>
   </div>
@@ -430,7 +460,7 @@ const G = (function(){
   let history; // işlem geçmişi
   let bestResult; // o tura kadar bulunan en iyi sonuç
   let popId=null;
-  let results=[], curMin=3;
+  let results=[], curMin=3, curSteps=[];
 
   function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 
@@ -438,6 +468,12 @@ const G = (function(){
   function showScreen(id){
     document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
     document.getElementById(id).classList.add('active');
+  }
+
+  function goMainMenu(){
+    clearInterval(timerID);
+    document.getElementById('scGame').classList.remove('sol-open');
+    showScreen('scMode');
   }
 
   function selectMode(m, single){
@@ -507,14 +543,22 @@ const G = (function(){
       if(r && r.minOps >= 3){
         if(isPreOpRequired){
           if(hasBigNumPreOp(nums, r.result)){
-            return {target: r.result, nums, minOps: r.minOps};
+            return {target: r.result, nums, minOps: r.minOps, steps: r.steps};
           }
         } else {
-          return {target: r.result, nums, minOps: r.minOps};
+          return {target: r.result, nums, minOps: r.minOps, steps: r.steps};
         }
       }
     }
-    return {target: 432, nums: [3,4,6,7,8,75], minOps: 3};
+    return {
+      target: 432,
+      nums: [3,4,6,7,8,75],
+      minOps: 3,
+      steps: [
+        {a:75, aInit:true, op:'−', b:3, bInit:true, res:72, code:'-'},
+        {a:72, aInit:false, op:'×', b:6, bInit:true, res:432, code:'*'}
+      ]
+    };
   }
 
   function generateNumbers(){
@@ -526,39 +570,50 @@ const G = (function(){
   }
 
   function minSolutionLength(nums,level){
-    const minOpsMap = new Map(); // result -> minOps
+    const bestSolMap = new Map(); // result -> {opsCount, steps}
     const visited = new Map();  // sıralı sayı kümesi anahtarı -> daha önce hangi derinlikte tarandığı
 
-    function dfs(available, opsCount){
-      const key = available.slice().sort((a,b)=>a-b).join(',');
+    function dfs(available, steps){
+      const opsCount = steps.length;
+      const key = available.slice().sort((a,b)=>a.val-b.val).map(x=>x.val+(x.isInitial?'i':'r')).join(',');
       const seenAt = visited.get(key);
       if(seenAt !== undefined && seenAt <= opsCount) return;
       visited.set(key, opsCount);
 
       for(let i=0;i<available.length;i++){
         for(let j=i+1;j<available.length;j++){
-          const a=available[i], b=available[j];
+          const itemA=available[i], itemB=available[j];
+          const a=itemA.val, b=itemB.val;
           const rest=available.filter((_,k)=>k!==i&&k!==j);
-          const ops=[a+b, Math.abs(a-b), a*b];
-          if(b!==0&&a%b===0) ops.push(a/b);
-          if(a!==0&&b%a===0) ops.push(b/a);
-          ops.forEach(r=>{
-            if(!Number.isInteger(r)||r<=0) return;
-            const cur = minOpsMap.get(r);
-            if(cur===undefined||opsCount+1<cur){
-              minOpsMap.set(r, opsCount+1);
+          const candidatesOp=[
+            {a:a, aInit:itemA.isInitial, b:b, bInit:itemB.isInitial, op:'+', code:'+', res:a+b},
+            {a:a, aInit:itemA.isInitial, b:b, bInit:itemB.isInitial, op:'×', code:'*', res:a*b}
+          ];
+          if(a>=b) candidatesOp.push({a:a, aInit:itemA.isInitial, b:b, bInit:itemB.isInitial, op:'−', code:'-', res:a-b});
+          else candidatesOp.push({a:b, aInit:itemB.isInitial, b:a, bInit:itemA.isInitial, op:'−', code:'-', res:b-a});
+          if(b!==0&&a%b===0) candidatesOp.push({a:a, aInit:itemA.isInitial, b:b, bInit:itemB.isInitial, op:'÷', code:'/', res:a/b});
+          if(a!==0&&b%a===0&&a!==b) candidatesOp.push({a:b, aInit:itemB.isInitial, b:a, bInit:itemA.isInitial, op:'÷', code:'/', res:b/a});
+
+          for(let k=0;k<candidatesOp.length;k++){
+            const item=candidatesOp[k];
+            const r=item.res;
+            if(!Number.isInteger(r)||r<=0) continue;
+            const nextSteps=steps.concat([item]);
+            const cur=bestSolMap.get(r);
+            if(cur===undefined||nextSteps.length<cur.opsCount){
+              bestSolMap.set(r, {opsCount: nextSteps.length, steps: nextSteps});
             }
-            if(rest.length>0) dfs([...rest, r], opsCount+1);
-          });
+            if(rest.length>0) dfs([...rest, {val:r, isInitial:false}], nextSteps);
+          }
         }
       }
     }
-    dfs(nums, 0);
+    dfs(nums.map(v=>({val:v, isInitial:true})), []);
 
     const candidates=[];
-    minOpsMap.forEach((ops, result)=>{
-      if(result>=100 && result<=999 && ops>=3){
-        candidates.push({result, minOps: ops});
+    bestSolMap.forEach((info, result)=>{
+      if(result>=100 && result<=999 && info.opsCount>=3){
+        candidates.push({result, minOps: info.opsCount, steps: info.steps});
       }
     });
     if(candidates.length===0) return null;
@@ -641,7 +696,11 @@ const G = (function(){
     timeLeft = TOTAL_TIME;
     roundOver = false; setLock(false);
     curMin = puzzle.minOps||3;
+    curSteps = puzzle.steps||[];
     renderDots(qNum-1);
+
+    const scGame=document.getElementById('scGame');
+    scGame.classList.remove('sol-open');
 
     const gi=document.getElementById('gameInfo');
     gi.textContent = mode===1 ? '' : `Tur ${qNum} / ${maxQ} — ${players[playerIdx]}`;
@@ -651,7 +710,9 @@ const G = (function(){
     if(mode===2) updateScorebar(playerIdx);
 
     const tn=document.getElementById('targetNum'); tn.textContent = target; tn.classList.remove('pop'); void tn.offsetWidth; tn.classList.add('pop');
-    document.getElementById('nextArea').style.display='none';
+    const na=document.getElementById('nextArea');
+    na.style.display='none';
+    na.innerHTML='';
     document.getElementById('resultBanner').className = 'result-banner';
     document.getElementById('historyList').innerHTML = '';
     document.getElementById('endBtnArea').style.display = 'flex';
@@ -666,7 +727,7 @@ const G = (function(){
     clearInterval(timerID);
     updateTimer();
     timerID = setInterval(()=>{
-      if(document.hidden||!document.getElementById('rulesM').hidden) return; /* sekme gizliyken veya kurallar açıkken süre durur */
+      if(document.hidden||!document.getElementById('rulesM').hidden) return;
       timeLeft--;
       updateTimer();
       if(timeLeft<=0){ clearInterval(timerID); timeUp(false, playerIdx, qNum, maxQ); }
@@ -680,6 +741,17 @@ const G = (function(){
     const tb=document.getElementById('timerBar'), tc=timeLeft>30?'#c8960c':timeLeft>15?'#e67e22':'#e74c3c';
     tb.style.background=`linear-gradient(90deg,${tc}88,${tc})`; tb.style.boxShadow=`0 0 10px ${tc}`; tb.classList.toggle('low',timeLeft<=15);
     document.getElementById('timerNum').textContent = timeLeft;
+  }
+
+  function toggleShortestPath(){
+    const scGame = document.getElementById('scGame');
+    const box = document.getElementById('solStepsBox');
+    const btn = document.getElementById('solToggleBtn');
+    if(!box || !btn) return;
+    const opening = !box.classList.contains('open');
+    box.classList.toggle('open', opening);
+    scGame.classList.toggle('sol-open', opening);
+    btn.textContent = opening ? 'En Kısa Yolu Gizle' : 'En Kısa Yolu Gör';
   }
 
   function timeUp(manual, playerIdx, qNum, maxQ){
@@ -711,24 +783,95 @@ const G = (function(){
     }
 
     banner.innerHTML += `<p class="sol">En kısa çözüm: ${curMin} işlem</p>`;
+
+    // Kullanıcı tam isabetle en kısa işlem sayısına ulaşamadıysa veya hedefe hiç ulaşamadıysa En Kısa Yolu Gör butonu göster
+    const achievedOptimal = (diff === 0 && history.length <= curMin);
+    if(!achievedOptimal && curSteps && curSteps.length > 0){
+      const stepsHtml = curSteps.map(st=>`<div class="sol-step-item">${fmtNum(st.a,!!st.aInit,false)} <b style="color:rgb(${OPC[st.code]})">${st.op}</b> ${fmtNum(st.b,!!st.bInit,false)} = ${fmtNum(st.res,false,st.res===target)}</div>`).join('');
+      banner.innerHTML += `
+        <button type="button" class="a sol-toggle" id="solToggleBtn" onclick="G.toggleShortestPath()">En Kısa Yolu Gör</button>
+        <div class="sol-steps" id="solStepsBox">
+          <div class="sol-steps-title">En Kısa Çözüm (${curMin} İşlem)</div>
+          ${stepsHtml}
+        </div>`;
+    }
+
     scores[playerIdx] += pts;
     if(mode===2) roundScores[playerIdx].push(pts);
     if(mode===1&&!singleMode){ results.push({q:qNum,lvl:curMin,target,best,diff,pts}); renderDots(-1); }
 
     fx(diff,pts);
+
     const advance=()=>{
       if(mode===1){ currentQ++; nextQuestion(); }
       else if(currentP===0){ currentP=1; nextQuestion(); }
       else { currentP=0; currentQ++; nextQuestion(); }
     };
-    if(mode===1&&!singleMode){
-      const nb=document.getElementById('nextBtn'), na=document.getElementById('nextArea');
-      nb.textContent=(currentQ+1>=getMaxQ())?'SONUÇLARI GÖR':'İLERLE';
-      nb.disabled=true; na.style.display='flex';
-      na.scrollIntoView({behavior:'smooth',block:'nearest'});
-      setTimeout(()=>{nb.disabled=false;},800);
-      nb.onclick=()=>{ if(nb.disabled) return; nb.disabled=true; na.style.display='none'; advance(); };
-    } else setTimeout(advance,2800);
+
+    const na = document.getElementById('nextArea');
+    na.innerHTML = '';
+    na.style.display = 'flex';
+
+    const maxQTotal = getMaxQ();
+    if(mode===1 && singleMode){
+      // Tek kişi tek oyun: otomatik çıkış yok, sadece ANA MENÜ butonu
+      const menuBtn = document.createElement('button');
+      menuBtn.type = 'button';
+      menuBtn.className = 'primary big';
+      menuBtn.textContent = 'ANA MENÜ';
+      menuBtn.onclick = ()=>goMainMenu();
+      na.appendChild(menuBtn);
+    } else if(mode===1 && !singleMode){
+      // Tek kişi 10 soruluk mod
+      const isLastQ = (currentQ + 1 >= maxQTotal);
+      const nb = document.createElement('button');
+      nb.type = 'button';
+      nb.className = 'primary big';
+      nb.id = 'nextBtn';
+      nb.textContent = isLastQ ? 'SONUÇLARI GÖR' : 'İLERLE';
+      nb.disabled = true;
+      setTimeout(()=>{ nb.disabled = false; }, 600);
+      nb.onclick = ()=>{ if(nb.disabled) return; nb.disabled=true; na.style.display='none'; advance(); };
+      na.appendChild(nb);
+
+      if(isLastQ){
+        const menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
+        menuBtn.className = 'a';
+        menuBtn.textContent = 'ANA MENÜ';
+        menuBtn.onclick = ()=>goMainMenu();
+        na.appendChild(menuBtn);
+      }
+    } else {
+      // İki kişilik modlar (tek tur ve 8 soruluk düello): kullanıcı onayıyla geçiş
+      const isLastPlayerOfLastQ = (currentQ + 1 >= maxQTotal && currentP === 1);
+      const nb = document.createElement('button');
+      nb.type = 'button';
+      nb.className = 'primary big';
+      nb.id = 'nextBtn';
+      if(isLastPlayerOfLastQ){
+        nb.textContent = 'SONUÇLARI GÖR';
+      } else if(currentP === 0){
+        nb.textContent = 'SIRADAKİ OYUNCU';
+      } else {
+        nb.textContent = 'İLERLE';
+      }
+      nb.disabled = true;
+      setTimeout(()=>{ nb.disabled = false; }, 600);
+      nb.onclick = ()=>{ if(nb.disabled) return; nb.disabled=true; na.style.display='none'; advance(); };
+      na.appendChild(nb);
+
+      if(isLastPlayerOfLastQ){
+        const menuBtn = document.createElement('button');
+        menuBtn.type = 'button';
+        menuBtn.className = 'a';
+        menuBtn.textContent = 'ANA MENÜ';
+        menuBtn.onclick = ()=>goMainMenu();
+        na.appendChild(menuBtn);
+      }
+    }
+
+    na.scrollIntoView({behavior:'smooth',block:'nearest'});
   }
 
   // ── KART & İŞLEM ──
@@ -785,11 +928,13 @@ const G = (function(){
       setMsg('Geçersiz işlem! Sonuç bir doğal sayı olmalı.',true);
       sel1=null;selOp=null;clearOps();renderCards();return;
     }
+    const aInit = !cards[i].isResult;
+    const bInit = !cards[j].isResult;
     const line=`${a} ${opSym[selOp]} ${b} = ${res}`;
     history.push(line); vib(16);
     const hl=document.getElementById('historyList');
     const item=document.createElement('div');item.className='history-item';
-    item.innerHTML=`<span>${res}</span> = ${a} <b style="color:rgb(${OPC[selOp]})">${opSym[selOp]}</b> ${b}`;
+    item.innerHTML=`${fmtNum(a,aInit,false)} <b style="color:rgb(${OPC[selOp]})">${opSym[selOp]}</b> ${fmtNum(b,bInit,false)} = ${fmtNum(res,false,res===target)}`;
     hl.appendChild(item);
 
     cards[i].used=true; cards[j].used=true;
@@ -909,8 +1054,13 @@ const G = (function(){
     }).join('');
   }
   const getBest=()=>{try{return +localStorage.getItem('sayiHedefiBest10')||0}catch(e){return 0}};
-  const setBest=v=>{try{setItem('sayiHedefiBest10',v)}catch(e){}};
+  const setBest=v=>{try{localStorage.setItem('sayiHedefiBest10',v)}catch(e){}};
   const OPC={'+':'61,220,151','-':'255,107,107','*':'179,136,255','/':'77,208,225'};
+  function fmtNum(val, isInitial, isTargetHit){
+    if(isTargetHit) return `<span style="color:#50c878;font-weight:700">${val}</span>`;
+    if(isInitial) return `<span style="color:#ffd966;font-weight:700">${val}</span>`;
+    return `<span style="color:#f7f2e8;font-weight:400">${val}</span>`;
+  }
   const REDUCED=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const vib=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
   function fx(diff,pts){
@@ -933,7 +1083,7 @@ const G = (function(){
     el.className='msg'+(type===true?' warn':type==='good'?' good':'');
   }
 
-  return {showScreen,selectMode,startGame,selectCard,selectOp,timeUp,_currentPuzzle:null,_timerCtx:{}};
+  return {showScreen,goMainMenu,selectMode,startGame,selectCard,selectOp,timeUp,toggleShortestPath,_currentPuzzle:null,_timerCtx:{}};
 })();
 </script>
 
@@ -947,7 +1097,7 @@ const G = (function(){
 </script>
 
 <script>
-/* Kurallar modalı otomatik sığdırma: içerik kutuya sığmıyorsa önce görsel, sonra yazı kademeli küçülür (yedek: kutu kayar). */
+/* Kurallar modalı otomatik sığdırma */
 (function(){
   var r=document.querySelector('#rulesM'),b=r&&r.querySelector('.mbox');if(!b)return;
   function shown(){return getComputedStyle(r).display!=='none'}
@@ -974,7 +1124,7 @@ const G = (function(){
 </script>
 
 <script>
-/* Kurallar modalı sayfa gezintisi: düğmeler, noktalar, ← → tuşları ve yatay kaydırma. Her açılışta ilk sayfaya döner. */
+/* Kurallar modalı sayfa gezintisi */
 (function(){
   var r=document.querySelector('#rulesM'),b=r&&r.querySelector('.mbox');if(!b)return;
   var pg=[].slice.call(b.querySelectorAll('.pg')),dots=[].slice.call(b.querySelectorAll('.rdots span')),pv=b.querySelector('.rprev'),nx=b.querySelector('.rnext'),cur=0;
@@ -995,7 +1145,7 @@ document.addEventListener('keydown',function(e){var t=e.target;if((e.key==='Ente
 </script>
 
 <script>
-/* Aşama 3: modal odak yönetimi. Açılışta odağı içeri alır, Tab'ı pencerede tutar, kapanışta odağı açan öğeye geri verir. */
+/* Aşama 3: modal odak yönetimi */
 (function(){
   var SEL='button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])';
   function rootOf(d){var o=d;while(o&&o!==document.body){if(getComputedStyle(o).position==='fixed')return o;o=o.parentElement}return d}
