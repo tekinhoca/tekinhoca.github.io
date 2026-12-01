@@ -307,15 +307,11 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
 
 
 
-/* ── ÖNERİ B: ÖNE ÇIKAN / RASTGELE OYUN VİTRİNİ ── */
+/* ── ÖNE ÇIKAN / 4 KATEGORİDEN OYUN VİTRİNİ ── */
 .featured-game-banner {
-  visibility: hidden; /* JS ilk oyunu seçince .is-ready eklenir */
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  visibility: hidden;
   margin: 0 0 20px;
-  padding: 12px 16px;
+  padding: 13px 16px;
   border: 1px solid rgba(122, 92, 30, 0.28);
   border-left: 4px solid var(--gold);
   border-radius: 5px;
@@ -328,41 +324,18 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   border-color: rgba(200, 150, 12, 0.6);
   border-left: 4px solid var(--gold);
 }
-.featured-game-main {
+.featured-header {
   display: flex;
   align-items: center;
-  gap: 14px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+.featured-heading-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   min-width: 0;
-  flex: 1;
-}
-.featured-thumb-link {
-  flex: 0 0 120px;
-  aspect-ratio: 16 / 9;
-  border-radius: 4px;
-  overflow: hidden;
-  border: 1px solid rgba(122, 92, 30, 0.3);
-  border-top: 2px solid var(--gold);
-  background: #101014;
-  display: block;
-  box-shadow: 1px 2px 6px var(--shadow);
-  transition: transform 0.2s, border-top-color 0.2s;
-}
-@media (hover: hover) {
-  .featured-thumb-link:hover {
-    transform: translateY(-2px);
-    border-top-color: var(--rust);
-  }
-}
-.featured-thumb-link img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  display: block;
-  color-scheme: only light;
-}
-.featured-info {
-  min-width: 0;
-  flex: 1;
 }
 .featured-badge {
   display: inline-block;
@@ -375,45 +348,121 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   background: var(--rust);
   padding: 2px 7px;
   border-radius: 2px;
-  margin-bottom: 4px;
 }
-[data-theme="dark"] .featured-badge {
-  color: var(--on-dark);
-}
-.featured-title {
+[data-theme="dark"] .featured-badge { color: var(--on-dark); }
+.featured-section-title {
   font-family: 'Playfair Display', serif;
-  font-size: 1.05rem;
+  font-size: 0.98rem;
   font-weight: 700;
   color: var(--rust);
-  margin: 0 0 2px;
+  margin: 0;
   line-height: 1.25;
 }
-[data-theme="dark"] .featured-title {
-  color: var(--ink);
+[data-theme="dark"] .featured-section-title { color: var(--ink); }
+
+.featured-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
 }
-.featured-desc {
-  font-size: 0.8rem;
-  color: var(--sepia);
-  margin: 0;
-  line-height: 1.4;
+@media (max-width: 700px) {
+  .featured-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }
-[data-theme="dark"] .featured-desc {
-  color: var(--ink);
-  opacity: 0.88;
+@media (max-width: 420px) {
+  .featured-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
 }
-/* "Başka Öner"de açıklama satır sayısı değişince düğmeler kaymasın diye yer ayrılır.
-   Değerler tahminidir (en uzun açıklama için gereken satır sayısı); gerekirse ayarlayın. */
-@media (max-width: 899px) { .featured-desc { min-height: calc(1.4em * 2); } }
-@media (max-width: 410px) { .featured-desc { min-height: calc(1.4em * 3); } }
-@media (max-width: 340px) { .featured-desc { min-height: calc(1.4em * 4); } }
-.featured-actions {
+
+.featured-mini-card {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+  flex-direction: column;
+  text-decoration: none;
+  color: inherit;
+  border: 1px solid rgba(122, 92, 30, 0.22);
+  border-top: 3px solid var(--gold);
+  border-radius: 0 0 4px 4px;
+  background: var(--cream);
+  overflow: hidden;
+  box-shadow: 1px 2px 6px var(--shadow);
+  transition: transform 0.2s, box-shadow 0.2s, border-top-color 0.2s;
 }
+[data-theme="dark"] .featured-mini-card {
+  background: #43330f;
+  border-color: rgba(200, 150, 12, 0.45);
+  border-top-color: var(--gold);
+}
+@media (hover: hover) {
+  .featured-mini-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 3px 6px 14px var(--shadow);
+    border-top-color: var(--rust);
+  }
+}
+.featured-mini-card:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+[data-theme="dark"] .featured-mini-card:focus-visible {
+  outline-color: var(--gold);
+}
+.featured-mini-thumb {
+  aspect-ratio: 16 / 9;
+  background: #101014;
+  overflow: hidden;
+  line-height: 0;
+}
+.featured-mini-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
+  color-scheme: only light;
+}
+.featured-mini-body {
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.featured-mini-cat {
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--sepia);
+}
+[data-theme="dark"] .featured-mini-cat {
+  color: var(--gold);
+  opacity: 0.9;
+}
+.featured-mini-title {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--rust);
+  margin: 0;
+  line-height: 1.25;
+}
+[data-theme="dark"] .featured-mini-title {
+  color: var(--ink);
+}
+.featured-mini-cta {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--rust);
+  margin-top: 2px;
+}
+[data-theme="dark"] .featured-mini-cta {
+  color: var(--gold);
+}
+
 .featured-btn-shuffle {
-  padding: 7px 11px;
+  padding: 6px 11px;
   border: 1px solid rgba(122, 92, 30, 0.35);
   border-radius: 3px;
   background: transparent;
@@ -436,27 +485,6 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   [data-theme="dark"] .featured-btn-shuffle:hover {
     background: rgba(200, 150, 12, 0.18);
     border-color: var(--gold);
-  }
-}
-.featured-btn-play {
-  padding: 7px 14px;
-  border: 1px solid var(--rust);
-  border-radius: 3px;
-  background: var(--rust);
-  color: var(--cream);
-  font: 700 0.76rem 'Source Serif 4', serif;
-  text-decoration: none;
-  cursor: pointer;
-  transition: opacity 0.18s, transform 0.18s;
-  white-space: nowrap;
-}
-[data-theme="dark"] .featured-btn-play {
-  color: var(--on-dark);
-}
-@media (hover: hover) {
-  .featured-btn-play:hover {
-    opacity: 0.92;
-    transform: translateY(-1px);
   }
 }
 
@@ -483,29 +511,17 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
 
 @media (max-width: 700px) {
   .featured-game-banner {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
     padding: 11px 13px;
   }
-  .featured-thumb-link {
-    flex: 0 0 96px;
-  }
-  .featured-actions {
-    justify-content: flex-end;
-    border-top: 1px solid rgba(122, 92, 30, 0.16);
-    padding-top: 8px;
-  }
-  .featured-btn-shuffle,
-  .featured-btn-play {
-    flex: 1;
-    text-align: center;
+  .featured-header {
+    flex-wrap: wrap;
+    gap: 8px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto !important; }
   .game-thumb, .game-category-button, .category-chevron,
-  .featured-thumb-link, .featured-btn-shuffle, .featured-btn-play, .category-icon {
+  .featured-mini-card, .featured-btn-shuffle, .category-icon {
     transition: none;
   }
 }
@@ -536,21 +552,60 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
     <span aria-hidden="true"> › </span>
     <span class="current" aria-current="page">Mantık ve Zekâ Oyunları</span>
 </p>
-  <!-- ── ÖNE ÇIKAN / RASTGELE OYUN VİTRİNİ ── -->
-  <section class="featured-game-banner" aria-label="Öne çıkan oyun">
-    <div class="featured-game-main">
-      <a class="featured-thumb-link" id="featured-game-thumb-link" href="html-oyunlar/mangala.html" target="_blank" rel="noopener" aria-label="Öne çıkan oyunu aç">
-        <img id="featured-game-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
-      </a>
-      <div class="featured-info">
-        <span class="featured-badge">Oyun Önerisi</span>
-        <h2 class="featured-title" id="featured-game-title">Mangala</h2>
-        <p class="featured-desc" id="featured-game-desc">Kuyulardaki taşları stratejik hamlelerle hazinenize toplayın.</p>
+  <!-- ── ÖNE ÇIKAN / 4 KATEGORİDEN OYUN VİTRİNİ ── -->
+  <section class="featured-game-banner" aria-label="Öne çıkan oyunlar">
+    <div class="featured-header">
+      <div class="featured-heading-wrap">
+        <span class="featured-badge">Oyun Önerileri</span>
+        <h2 class="featured-section-title">Her Kategoriden Bir Seçki</h2>
       </div>
-    </div>
-    <div class="featured-actions">
       <button type="button" class="featured-btn-shuffle" id="featured-game-shuffle">Başka Öner ↻</button>
-      <a class="featured-btn-play" id="featured-game-play" href="html-oyunlar/mangala.html" target="_blank" rel="noopener">Hemen Oyna ➔</a>
+    </div>
+
+    <div class="featured-grid" id="featured-games-grid">
+      <a class="featured-mini-card" data-slot="eglencelik" href="html-oyunlar/dikkat-testi.html" target="_blank" rel="noopener">
+        <div class="featured-mini-thumb">
+          <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+        </div>
+        <div class="featured-mini-body">
+          <span class="featured-mini-cat">Eğlencelik</span>
+          <h3 class="featured-mini-title">Dikkat Seti</h3>
+          <span class="featured-mini-cta">Hemen Oyna ➔</span>
+        </div>
+      </a>
+
+      <a class="featured-mini-card" data-slot="tahta-strateji" href="html-oyunlar/mangala.html" target="_blank" rel="noopener">
+        <div class="featured-mini-thumb">
+          <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+        </div>
+        <div class="featured-mini-body">
+          <span class="featured-mini-cat">Tahta ve Strateji</span>
+          <h3 class="featured-mini-title">Mangala</h3>
+          <span class="featured-mini-cta">Hemen Oyna ➔</span>
+        </div>
+      </a>
+
+      <a class="featured-mini-card" data-slot="kagit-kalem" href="html-oyunlar/sudoku.html" target="_blank" rel="noopener">
+        <div class="featured-mini-thumb">
+          <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+        </div>
+        <div class="featured-mini-body">
+          <span class="featured-mini-cat">Kâğıt ve Kalem</span>
+          <h3 class="featured-mini-title">Sudoku</h3>
+          <span class="featured-mini-cta">Hemen Oyna ➔</span>
+        </div>
+      </a>
+
+      <a class="featured-mini-card" data-slot="geometrik-mekanik" href="html-oyunlar/hanoi.html" target="_blank" rel="noopener">
+        <div class="featured-mini-thumb">
+          <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt="">
+        </div>
+        <div class="featured-mini-body">
+          <span class="featured-mini-cat">Geometrik ve Mekanik</span>
+          <h3 class="featured-mini-title">Hanoi Kulesi</h3>
+          <span class="featured-mini-cta">Hemen Oyna ➔</span>
+        </div>
+      </a>
     </div>
   </section>
 
@@ -1038,100 +1093,73 @@ a.game-thumb, a.game-thumb:visited, a.game-thumb:hover, a.game-thumb:focus { col
   });
 
 
-  // ── ÖNE ÇIKAN / RASTGELE OYUN VİTRİNİ MANTIĞI ──
-  (function initFeaturedGame() {
-    const descriptions = {
-      'dikkat-testi': 'Görsel odaklanma, tepki hızı ve seçici dikkat egzersizleri.',
-      'zincir': 'Aynı öğeleri üçlü, dörtlü veya beşli gruplar halinde eşleştirin.',
-      'sihirli-kartlar': 'Aklınızdan tuttuğunuz sayıyı ikili sayı sistemiyle tahmin eden klasik numara.',
-      'sihirli-kure': 'Matematiksel bir örüntüyle aklınızdaki sembolü okuyan zihin küresi.',
-      'satranc': 'Yapay zekâya veya arkadaşınıza karşı klasik strateji şahı.',
-      'turk-damasi': 'Yatay ve dikey hamlelerle oynanan köklü geleneksel dama oyunu.',
-      'tavla': 'Zar şansı ile pul stratejisini birleştiren klasik masa oyunu.',
-      'mangala': 'Kuyulardaki taşları stratejik hamlelerle hazinenize toplayın.',
-      'reversi': 'Rakip taşları araya alarak tahtayı kendi renginize çevirin.',
-      'mayin-tarlasi': 'Sayı ipuçlarını analiz ederek mayınlara basmadan alanı temizleyin.',
-      'dokuz-tas': 'Üçlü sıralar oluşturarak rakibin taşlarını oyun dışı bırakın.',
-      'bes-tas': 'Beş taşı yatay, dikey veya çapraz hizalayarak galibiyete ulaşın.',
-      'sokoban': 'Sandıkları en az hamleyle hedef noktalara itmeye çalışın.',
-      'isiklari-sondur': 'Her dokunuş komşu ışıkları değiştirir; tüm tahtayı karartın.',
-      'sayi-hedefi': 'Verilen rakamlar ve dört işlemle hedef sayıya tam ulaşın.',
-      'sifreyibul': 'Renk ve konum ipuçlarıyla gizli kombinasyonu çözün.',
-      'rakam-avcisi': 'Artı ve eksi ipuçlarını değerlendirerek gizli sayıyı bulun.',
-      'sudoku': 'Her satır, sütun ve bölgede 1’den 9’a rakamları eksiksiz yerleştirin.',
-      'futoshiki': 'Büyüktür-küçüktür işaretlerine uyarak sayı ızgarasını tamamlayın.',
-      'kakuro': 'Çapraz toplam ipuçlarını kullanarak rakam bulmacasını çözün.',
-      'matdoku': 'Aritmetik hedef ve işlem ipuçlarıyla mantık tablosunu doldurun.',
-      'nim': 'Son çöpü alanın ya da bırakanın kazandığı matematiksel strateji oyunu.',
-      'hanoi': 'Diskleri kurallara uyarak en az hamlede hedef çubuğa taşıyın.',
-      'solo-test': 'Piyonları birbirinin üzerinden atlatarak tahtada tek taş bırakın.',
-      '15-puzzle': 'Kaydırmalı kareleri sıraya dizerek tabloyu en kısa sürede tamamlayın.',
-      'pentomino': 'Beş birim kareden oluşan 12 farklı parçayı alana boşluksuz yerleştirin.'
-    };
-
-    const cards = Array.from(document.querySelectorAll('a.game-thumb[data-game]'));
-    const thumbLink = document.getElementById('featured-game-thumb-link');
-    const imgEl = document.getElementById('featured-game-img');
-    const titleEl = document.getElementById('featured-game-title');
-    const descEl = document.getElementById('featured-game-desc');
-    const playBtn = document.getElementById('featured-game-play');
-    const shuffleBtn = document.getElementById('featured-game-shuffle');
+  // ── ÖNE ÇIKAN / 4 KATEGORİDEN OYUN VİTRİNİ MANTIĞI ──
+  (function initFeaturedGames() {
     const bannerEl = document.querySelector('.featured-game-banner');
-    const infoEl = document.querySelector('.featured-info');
+    const gridEl = document.getElementById('featured-games-grid');
+    const shuffleBtn = document.getElementById('featured-game-shuffle');
+    const slotCards = Array.from(document.querySelectorAll('.featured-mini-card[data-slot]'));
 
-    if (!cards.length || !thumbLink || !imgEl || !titleEl || !descEl || !playBtn || !shuffleBtn || !bannerEl || !infoEl) return;
+    if (!bannerEl || !gridEl || !shuffleBtn || !slotCards.length) return;
 
-    let currentIndex = -1;
+    const currentBySlot = {};
 
-    function showGameByIndex(idx) {
-      const card = cards[idx];
-      if (!card) return;
-      currentIndex = idx;
-      const gameId = card.dataset.game || '';
-      const title = card.dataset.title || '';
-      const href = card.getAttribute('href') || '#';
-      const innerImg = card.querySelector('img.game-thumb-svg');
+    function pickForSlot(slotEl) {
+      const catId = slotEl.dataset.slot;
+      const section = document.getElementById(catId);
+      if (!section) return;
+
+      const pool = Array.from(section.querySelectorAll('a.game-thumb[data-game]'));
+      if (!pool.length) return;
+
+      const prevGame = currentBySlot[catId] || '';
+      let chosen = pool[0];
+      if (pool.length === 1) {
+        chosen = pool[0];
+      } else {
+        do {
+          chosen = pool[Math.floor(Math.random() * pool.length)];
+        } while ((chosen.dataset.game || '') === prevGame);
+      }
+
+      const gameId = chosen.dataset.game || '';
+      const title = chosen.dataset.title || '';
+      const href = chosen.getAttribute('href') || '#';
+      const innerImg = chosen.querySelector('img.game-thumb-svg');
       const svgSrc = innerImg ? (innerImg.dataset.svg || innerImg.getAttribute('src')) : '';
       const bg = innerImg ? innerImg.style.backgroundColor : '#101014';
 
-      thumbLink.href = href;
-      thumbLink.setAttribute('aria-label', title + ' oyununu aç');
-      playBtn.href = href;
-      titleEl.textContent = title;
-      descEl.textContent = descriptions[gameId] || 'Zekâ ve mantık becerilerinizi geliştiren tarayıcı oyunu.';
-      if (svgSrc) {
+      currentBySlot[catId] = gameId;
+      slotEl.href = href;
+      slotEl.setAttribute('aria-label', title + ' oyununu aç');
+
+      const titleEl = slotEl.querySelector('.featured-mini-title');
+      if (titleEl) titleEl.textContent = title;
+
+      const imgEl = slotEl.querySelector('img');
+      if (imgEl && svgSrc) {
         imgEl.src = svgSrc;
         imgEl.alt = title;
         imgEl.style.backgroundColor = bg;
       }
     }
 
-    function pickRandomGame() {
-      if (cards.length === 1) {
-        showGameByIndex(0);
-        return;
-      }
-      let nextIdx;
-      do {
-        nextIdx = Math.floor(Math.random() * cards.length);
-      } while (nextIdx === currentIndex);
-      showGameByIndex(nextIdx);
+    function pickAllSlots() {
+      slotCards.forEach(pickForSlot);
     }
 
-    shuffleBtn.addEventListener('click', pickRandomGame);
-    [thumbLink, playBtn].forEach(function(link) {
+    shuffleBtn.addEventListener('click', pickAllSlots);
+    slotCards.forEach(function(link) {
       link.addEventListener('click', function(e) {
         if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
         ssSet(GAME_PAGE_SCROLL_KEY, JSON.stringify({ y: window.scrollY }));
       });
     });
 
-    pickRandomGame();
-    // İlk seçim bitince vitrin görünür olur. Sonraki değişimler ("Başka Öner") ekran
-    // okuyucuya duyurulsun diye aria-live ancak şimdi eklenir; sayfa açılışında duyurulmaz.
+    pickAllSlots();
     bannerEl.classList.add('is-ready');
-    infoEl.setAttribute('aria-live', 'polite');
-    infoEl.setAttribute('aria-atomic', 'true');
+    gridEl.setAttribute('aria-live', 'polite');
+    gridEl.setAttribute('aria-atomic', 'true');
   })();
 
   // Önceden yükleme: sayfa tamamen yüklendikten ve tarayıcı boşa çıktıktan sonra,
