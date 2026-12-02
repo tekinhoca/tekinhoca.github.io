@@ -539,7 +539,7 @@ function updateCustomElems() { updateElements(); }
 function renderElemChips() {
   const wrap = document.getElementById('elemWrap');
   wrap.innerHTML = elements.map((e,i) =>
-    `<span class="elem-chip">${e}</span>`
+    `<span class="elem-chip">${esc(e)}</span>`
   ).join('');
 }
 
@@ -664,6 +664,11 @@ function calculate() {
 // ════════════════════════════════════════════════════════
 //  RENDER
 // ════════════════════════════════════════════════════════
+// Kullanıcının yazdığı eleman adları HTML olarak yorumlanmasın
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
 function renderResults(P, C, result, arrs, MAX_SHOW) {
   const n = n_val, r = r_val;
   const isPerm = mode === 'perm';
@@ -697,7 +702,7 @@ function renderResults(P, C, result, arrs, MAX_SHOW) {
   const moreCount= arrs.length - shown.length;
   const pillsHTML= shown.map(arr => {
     if (arr.length === 0) return `<span class="arr-pill ${pillCls}">${isPerm ? '(boş diziliş)' : '{ } (boş küme)'}</span>`;
-    return `<span class="arr-pill ${pillCls}">${isPerm ? arr.join('→') : '{' + arr.join(', ') + '}'}</span>`;
+    return `<span class="arr-pill ${pillCls}">${isPerm ? arr.map(esc).join('→') : '{' + arr.map(esc).join(', ') + '}'}</span>`;
   }).join('');
   const moreHTML = moreCount > 0
     ? `<div class="arr-more">… ve ${moreCount.toLocaleString('tr')} diziliş daha (toplam: ${arrs.length.toLocaleString('tr')})</div>`
@@ -706,7 +711,7 @@ function renderResults(P, C, result, arrs, MAX_SHOW) {
   // Tree diagram: only show if n<=6 AND r<=4 AND result<=64
   const showTree = (n <= 6 && r <= 4 && result <= 64);
   const combNote = (!isPerm && elements.length >= 2)
-    ? `<div class="tree-note">ℹ️ Sıra önemli olmadığı için, örneğin <strong>{${elements[0]}, ${elements[1]}}</strong> ile <strong>{${elements[1]}, ${elements[0]}}</strong> aynı seçimi ifade eder; bu yüzden ağaçta yalnızca biri (artan sıradaki dal) gösterilir, tekrar eden dallar çizilmez.</div>`
+    ? `<div class="tree-note">ℹ️ Sıra önemli olmadığı için, örneğin <strong>{${esc(elements[0])}, ${esc(elements[1])}}</strong> ile <strong>{${esc(elements[1])}, ${esc(elements[0])}}</strong> aynı seçimi ifade eder; bu yüzden ağaçta yalnızca biri (artan sıradaki dal) gösterilir, tekrar eden dallar çizilmez.</div>`
     : '';
   const treeHTML = showTree
     ? `<div class="panel">

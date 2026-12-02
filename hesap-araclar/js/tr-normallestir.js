@@ -50,7 +50,7 @@
 
     // Türkçe tam biçim: binlik nokta(lar) + isteğe bağlı ondalık virgül
     // örn: 1.234  |  12.345,67  |  1.234.567
-    if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(s)) {
+    if (/^[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(s)) {
       const [tamKisim, ondalikKisim] = s.split(',');
       const tamSayi = tamKisim.split('.').join('');
       return ondalikKisim !== undefined
@@ -415,7 +415,7 @@
     const sayilar = [];
     let index = 0;
 
-    const calisilanMetin = yaziSayiEkleriniNormallestir(metin.toLowerCase());
+    const calisilanMetin = yaziSayiEkleriniNormallestir(metin.toLocaleLowerCase('tr-TR'));
 
     const normalizedText = calisilanMetin.replace(
       SAYI_DESENI,

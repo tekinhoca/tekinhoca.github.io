@@ -278,6 +278,7 @@ const kareler=[0,1,4,9,16,25,36,49,64,81];
    Bu nedenle "görülen değerler" kümesi tutmaya gerek yoktur; n=1 (mutlu) veya n=4 (mutsuz döngüsü)
    görülene kadar iterasyon yeterlidir. Bu, büyük aralık taramalarında kayda değer bir hız kazancı sağlar. */
 function mutluMu(sayi){
+  if(!(sayi>=1)) return false;   // 0 ve negatifler: sonsuz döngüyü önle
   let n=sayi;
   while(n!==1 && n!==4){
     let toplam=0, t=n;
@@ -352,6 +353,7 @@ function tribonacciUyesiMi(n, limit){
   return false;
 }
 function lucasUyesiMi(n, limit){
+  if(n===1) return true;   // Lucas dizisi 2, 1, 3, 4, 7, … : ilk terim 2 olduğu için 1 döngüde atlanıyordu
   let a=2,b=1;
   while(a<=(limit||n)){ if(a===n) return true; const t=a+b; a=b; b=t; }
   return false;

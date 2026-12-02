@@ -572,7 +572,8 @@ function calcSistemCore(a1,b1,c1,a2,b2,c2){
     return{html,yKes,xKes};
   }
 
-  if(det===0){
+  // Ondalık katsayılarda det tam 0 çıkmayabilir (örn. 1e-17); göreli toleransla karşılaştır
+  if(Math.abs(det)<=1e-12*(Math.abs(a1*b2)+Math.abs(a2*b1))){
     card1HTML=`
       <div class="step">① ${denklemSatir(a1,b1,c1)}</div>
       <div class="step">② ${denklemSatir(a2,b2,c2)}</div>
@@ -613,17 +614,22 @@ function calcSistemCore(a1,b1,c1,a2,b2,c2){
     const lcmA=a1!==0&&a2!==0?lcm(Math.abs(a1),Math.abs(a2)):0;
     let m1y=lcmA>0?lcmA/Math.abs(a1):1, m2y=lcmA>0?lcmA/Math.abs(a2):1;
     const sameSign=(a1>0&&a2>0)||(a1<0&&a2<0);
-    const res_b=sameSign?b1*m1y-b2*m2y:b1*m1y+b2*m2y;
-    const res_c=sameSign?c1*m1y-c2*m2y:c1*m1y+c2*m2y;
+    // Denklemlerden birinde x yoksa (x katsayısı 0) o denklem y'yi doğrudan verir
+    const xYok=(a1===0||a2===0);
+    const tekNo=a1===0?1:2;
+    const res_b=a1===0?b1:(a2===0?b2:(sameSign?b1*m1y-b2*m2y:b1*m1y+b2*m2y));
+    const res_c=a1===0?c1:(a2===0?c2:(sameSign?c1*m1y-c2*m2y:c1*m1y+c2*m2y));
     const yokEtmeHTML=`
       <div class="step">① ${denklemSatir(a1,b1,c1)}</div>
       <div class="step">② ${denklemSatir(a2,b2,c2)}</div>
-      <div class="step-section">X'İ YOK ETME</div>
+      ${xYok?`<div class="step-section">Y'Yİ BULALIM</div>
+      <div class="step">✓ ${tekNo===1?'①':'②'} no'lu denklemde x yoktur (x katsayısı 0); y bu denklemden doğrudan bulunur;</div>
+      <div class="step">⟹ ${denklemSatir(0,res_b,res_c)}</div>`:`<div class="step-section">X'İ YOK ETME</div>
       <div class="step">✓ ① no'lu denklemi ${fmtK(m1y)} ile, ② no'lu denklemi ${fmtK(m2y)} ile genişleterek x katsayılarını eşitleyelim;</div>
       <div class="step">① ${denklemSatir(a1*m1y,b1*m1y,c1*m1y)}</div>
       <div class="step">② ${denklemSatir(a2*m2y,b2*m2y,c2*m2y)}</div>
       <div class="step">✓ ${sameSign?'Çıkarma':'Toplama'} işlemi yaparak x'i yok edelim;</div>
-      <div class="step">⟹ ${denklemSatir(0,res_b,res_c)}</div>
+      <div class="step">⟹ ${denklemSatir(0,res_b,res_c)}</div>`}
       <div class="step">⟹ y = ${fmtK(-res_c)}/${fmtK(res_b)} ⟹ <strong>y = ${fmtR2(y)}</strong></div>
       <div class="step-section">X'İ BULALIM</div>
       <div class="step">✓ Bulduğumuz y değerini ① no'lu denklemde kullanalım:</div>
@@ -900,11 +906,14 @@ function calcEsit(){
 
     if(orijindeVar){
       // Orijin sınır doğrusu üzerinde — doğrudan T(1,0) seç
-      html+=`<div class="step">Sınır doğrusu orijinden geçtiği için test noktası olarak <strong>T(1, 0)</strong>'ı deneyelim.</div>`;
-      const v2=a*1+b*0+c;
-      html+=`<div class="step">x=1, y=0 değerlerini eşitsizliğe yazalım: ${esitsizlikText(a,b,c,op).replace(/[<>≥≤].*/,'')}⟹ ${fmtK(a)}×1 + ${fmtK(b)}×0 + ${fmtK(c)} = <strong>${fmtK(v2)}</strong></div>`;
-      html+=`<div class="step">${fmtK(v2)} ${opStr} 0 &nbsp;⟹&nbsp; Bu ifade <strong>${testEsit(a,b,c,op,1,0)?'DOĞRUDUR ✓':'YANLIŞTIR ✗'}</strong></div>`;
-      html+=`<div class="step"><strong>${testEsit(a,b,c,op,1,0)?'Dolayısıyla T(1,0) noktasının bulunduğu bölge çözüm bölgesidir.':'Dolayısıyla T(1,0) noktasının bulunduğu bölge çözüm değildir; karşı bölge çözüm bölgesidir.'}</strong></div>`;
+      // T(1,0) doğrunun üzerinde kalıyorsa (sınır x-ekseni: a=0) sınır dışında bir nokta seç: T(0,1)
+      const px=Math.abs(a)>1e-12?1:0, py=px===1?0:1;
+      const tAd=`T(${px}, ${py})`, tAdK=`T(${px},${py})`;
+      html+=`<div class="step">Sınır doğrusu orijinden geçtiği için test noktası olarak <strong>${tAd}</strong>'ı deneyelim${px===0?' (T(1, 0) doğrunun üzerinde kaldığı için kullanılamaz)':''}.</div>`;
+      const v2=a*px+b*py+c;
+      html+=`<div class="step">x=${px}, y=${py} değerlerini eşitsizliğe yazalım: ${esitsizlikText(a,b,c,op).replace(/[<>≥≤].*/,'')}⟹ ${fmtK(a)}×${px} + ${fmtK(b)}×${py} + ${fmtK(c)} = <strong>${fmtK(v2)}</strong></div>`;
+      html+=`<div class="step">${fmtK(v2)} ${opStr} 0 &nbsp;⟹&nbsp; Bu ifade <strong>${testEsit(a,b,c,op,px,py)?'DOĞRUDUR ✓':'YANLIŞTIR ✗'}</strong></div>`;
+      html+=`<div class="step"><strong>${testEsit(a,b,c,op,px,py)?`Dolayısıyla ${tAdK} noktasının bulunduğu bölge çözüm bölgesidir.`:`Dolayısıyla ${tAdK} noktasının bulunduğu bölge çözüm değildir; karşı bölge çözüm bölgesidir.`}</strong></div>`;
     } else {
       // Orijin sınır doğrusu üzerinde değil — T(0,0) seç
       html+=`<div class="step">Sınır doğrusu orijinden geçmediği için test noktası olarak <strong>T(0, 0)</strong> orijinini deneyelim.</div>`;

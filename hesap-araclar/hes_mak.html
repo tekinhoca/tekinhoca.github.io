@@ -253,7 +253,7 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
         <div class="ahm-alt">İsterseniz işlemi günlük dilde yazabilirsiniz.</div>
         <form id="ahmForm" autocomplete="off">
           <div class="ahm-input-row">
-            <input type="text" id="ahmGirdi" placeholder="Örn: 120'nin yüzde 25'i">
+            <input type="text" id="ahmGirdi" aria-label="Hesaplanacak soru" placeholder="Örn: 120'nin yüzde 25'i">
             <button type="submit">Hesapla</button>
             <button type="button" id="ahmSifirla" class="ahm-sifirla">Sıfırla</button>
           </div>
@@ -275,7 +275,7 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
   <div class="klasik-wrap">
     <div class="panel">
       <div class="ekran">
-        <input type="text" id="ifadeKutusu" placeholder="0" inputmode="none">
+        <input type="text" id="ifadeKutusu" aria-label="İşlem ifadesi" placeholder="0" inputmode="none">
         <div class="klasik-sonuc-satiri" id="klasikSonucSatiri"></div>
       </div>
 
@@ -595,6 +595,31 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
     return { ikinciSatir, ucuncuSatir };
   }
 
+  // Sonuç metni: tam sayılar olduğu gibi; 2^53 üstü ve çok büyük/küçük değerler Türkçe bilimsel gösterimle.
+  // Tek başına "n!" ve "a^b" (a, b ≥ 0 tam sayı) için BigInt ile kesin sonuç gösterilir.
+  function klasikSayiMetni(sonuc, ifade) {
+    const fak = ifade.match(/^\s*(\d+)\s*!\s*$/);
+    if (fak) {
+      try { return HesapMotoru.faktoriyelTam(Number(fak[1])); } catch (e) { /* genel yola düş */ }
+    }
+    const us = ifade.match(/^\s*(\d+)\s*\^\s*(\d+)\s*$/);
+    if (us) {
+      const tam = HesapMotoru.usTam(Number(us[1]), Number(us[2]));
+      if (tam !== null) return tam;
+    }
+    if (Number.isInteger(sonuc)) {
+      return Math.abs(sonuc) <= Number.MAX_SAFE_INTEGER ? sonuc.toString() : '≈ ' + HesapMotoru.bilimsel(sonuc);
+    }
+    // En fazla 12 ondalık basamak göster; sondaki gereksiz sıfırları kaldır.
+    const yuvarlak = Number(sonuc.toFixed(12));
+    if (yuvarlak === 0) {
+      // 10^-14'ten küçük değerler kayan nokta gürültüsüdür (ör. sin(180°) ≈ 1,2·10^-16): 0 göster
+      return Math.abs(sonuc) < 1e-14 ? '0' : '≈ ' + HesapMotoru.bilimsel(sonuc);
+    }
+    if (Math.abs(yuvarlak) < 1e-6) return HesapMotoru.bilimsel(yuvarlak);
+    return yuvarlak.toString().replace('.', ',');
+  }
+
   function klasikHesaplaVeGoster() {
     const ifade = ifadeKutusu.value.trim();
     if (ifade === '') return;
@@ -607,9 +632,7 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
         klasikSonucSatiri.innerHTML = '<span class=\"sonuc-satir\">= ' + devirli.ikinciSatir + '</span>' +
           '<span class=\"sonuc-satir devirli-gosterim\">= ' + devirli.ucuncuSatir + '</span>';
       } else {
-        // En fazla 12 ondalık basamak göster; sondaki gereksiz sıfırları kaldır.
-        const duzgun = Number(sonuc.toFixed(12)).toString().replace('.', ',');
-        klasikSonucSatiri.textContent = '= ' + duzgun;
+        klasikSonucSatiri.textContent = '= ' + klasikSayiMetni(sonuc, ifade);
       }
       klasikSonucSatiri.className = 'klasik-sonuc-satiri basarili';
     } catch (e) {

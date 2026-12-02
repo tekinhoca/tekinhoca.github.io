@@ -554,7 +554,7 @@ footer p {
 
       <!-- CUSTOM SPACE INPUT -->
       <div id="customBlock">
-        <label>Örnek uzayınızdaki elemanların adlarını aşağıya yazın ve "Uzayı Uygula" butonuna tıklayın (örnektekiler gibi virgülle ayırın)</label>
+        <label for="customInput">Örnek uzayınızdaki elemanların adlarını aşağıya yazın ve "Uzayı Uygula" butonuna tıklayın (örnektekiler gibi virgülle ayırın)</label>
         <textarea id="customInput" placeholder="Kırmızı, Mavi, Yeşil, Sarı">Kırmızı, Mavi, Yeşil, Sarı</textarea>
         <div class="hint">💡 Her bir eleman eşit olasılıklı kabul edilecek. Ağırlıklı olmasını istiyorsanız aynı elemanı tekrar yazabilirsiniz. Örnek: Kırmızı, Kırmızı, Mavi</div>
         <br>
@@ -573,7 +573,7 @@ footer p {
           <button class="count-btn" onclick="setCount(10000)" id="cnt-10000">10.000</button>
         </div>
         <div class="custom-count-row">
-          <input type="number" id="customCountInput" placeholder="Özel sayı..." min="1" max="100000">
+          <input type="number" id="customCountInput" aria-label="Özel deney sayısı (1 ile 100.000 arası)" placeholder="Özel sayı..." min="1" max="100000">
           <button onclick="applyCustomCount()">Uygula</button>
         </div>
       </div>
@@ -639,7 +639,7 @@ footer p {
     <div class="panel">
       <div class="panel-title">Deneysel ve Teorik Olasılık Değerleri — Anlık Karşılaştırmalı Sütun Grafiği</div>
       <div class="chart-area">
-        <canvas id="barChart" height="220"></canvas>
+        <canvas id="barChart" height="220" role="img" aria-label="Çıktıların deneysel ve teorik olasılıklarını karşılaştıran sütun grafiği"></canvas>
       </div>
       <div class="legend">
         <div class="legend-item"><div class="legend-dot" style="background:var(--observed)"></div>Deneysel Olasılık Değeri</div>
@@ -651,7 +651,7 @@ footer p {
     <div class="panel">
       <div class="panel-title">Deneyin İlk Çıktısı İçin <br>Teorik Olasılık Değerine Yakınsama Grafiği<br>Büyük Sayılar Yasası</div>
       <div class="chart-area">
-        <canvas id="convChart" height="200"></canvas>
+        <canvas id="convChart" height="200" role="img" aria-label="Deney sayısı arttıkça deneysel olasılığın teorik olasılığa yaklaşmasını gösteren çizgi grafiği"></canvas>
       </div>
       <div class="legend">
         <div class="legend-item"><div class="legend-dot" style="background:var(--accent)"></div>İlk çıktının deneysel olasılığı</div>
@@ -750,6 +750,25 @@ function setScenario(sc) {
     applyCustomSpace(false);
   }
   resetSim();
+}
+
+// Kullanıcının yazdığı etiketler HTML olarak yorumlanmasın (ör. "<b>", "&").
+function esc(s) {
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+// Aynı etiket birden çok kez yazıldıysa (ağırlıklı örnek uzay, ör. "Kırmızı, Kırmızı, Mavi")
+// tablo ve grafikte tek satır/sütun olur; teorik olasılık = yazılma sayısı / toplam eleman.
+function uniqueOutcomes() {
+  const map = new Map();
+  outcomes.forEach((o, i) => {
+    if (!map.has(o)) map.set(o, { label: o, icon: outcomeIcons[i] || '', index: i, weight: 0 });
+    map.get(o).weight++;
+  });
+  return [...map.values()];
+}
+function theoryOf(label) {
+  const w = outcomes.filter(x => x === label).length;
+  return outcomes.length ? w / outcomes.length : 0;
 }
 
 function applyCustomSpace(doReset=true) {
@@ -897,8 +916,7 @@ function computeBarYMax() {
   if (scenario === 'die2') {
     theoryMax = 6/36*100; // en yüksek teorik olasılık (toplam=7)
   } else {
-    const n = outcomes.length || 1;
-    theoryMax = 100/n;
+    theoryMax = outcomes.length ? 100 * Math.max(...uniqueOutcomes().map(u => u.weight)) / outcomes.length : 100;
   }
   // Teorik sütun, grafiğin yaklaşık yarısını kaplasın; kalan yarı, deneysel
   // sütunun erken aşamalardaki sapmaları için pay bıraksın.
@@ -1019,21 +1037,22 @@ function appendBadge(box) {
 function updateTable() {
   const tbody = document.getElementById('statsBody');
   tbody.innerHTML = '';
-  const theory = outcomes.length > 0 ? 100/outcomes.length : 0;
-  outcomes.forEach((o,i) => {
+  uniqueOutcomes().forEach(u => {
+    const o = u.label;
+    const theory = 100 * u.weight / outcomes.length;
     const freq = counts[o] || 0;
     const obs  = total > 0 ? (freq/total*100) : 0;
     const diff = obs - theory;
-    const diffStr = (diff>=0?'+':'')+diff.toFixed(2)+'%';
+    const diffStr = (diff>=0?'+':'')+diff.toFixed(2).replace('.', ',')+'%';
     const diffCls = Math.abs(diff)<0.5 ? 'td-diff-pos' : (diff>0?'td-diff-neg':'td-diff-pos');
     const barPct  = total>0 ? (freq/total*100) : 0;
     const theoryPx= theory; // same scale
     const tr = document.createElement('tr');
     tr.innerHTML = `
-      <td class="td-label">${outcomeIcons[i] || ''} ${o}</td>
+      <td class="td-label">${u.icon} ${esc(o)}</td>
       <td class="td-freq">${freq.toLocaleString('tr')}</td>
-      <td class="td-obs">${obs.toFixed(2)}%</td>
-      <td class="td-theory">${theory.toFixed(2)}%</td>
+      <td class="td-obs">${obs.toFixed(2).replace('.', ',')}%</td>
+      <td class="td-theory">${theory.toFixed(2).replace('.', ',')}%</td>
       <td class="${diffCls}">${diffStr}</td>
       <td>
         <div class="bar-wrap">
@@ -1124,7 +1143,7 @@ function drawBarChartDie2(ctx, W, H) {
       ctx.fill();
       ctx.font = 'bold 8px Nunito, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(obsPct.toFixed(1)+'%', obsX+bW/2, PAD.top+17);
+      ctx.fillText(obsPct.toFixed(1).replace('.', ',')+'%', obsX+bW/2, PAD.top+17);
     }
 
     // theory bar
@@ -1165,14 +1184,16 @@ function drawBarChart() {
   const W = barW, H = barH;
   ctx.clearRect(0,0,W,H);
 
-  const n = outcomes.length;
-  if (n === 0) return;
+  if (outcomes.length === 0) return;
 
   // ── TWO-DICE: group by sum (2–12) ──────────────────────
   if (scenario === 'die2') {
     drawBarChartDie2(ctx, W, H);
     return;
   }
+
+  const U = uniqueOutcomes();   // ağırlıklı uzayda aynı etiket tek sütun
+  const n = U.length;
 
   const PAD = {top:20, right:20, bottom:50, left:52};
   const cW  = W - PAD.left - PAD.right;
@@ -1182,7 +1203,6 @@ function drawBarChart() {
   ctx.fillStyle = '#fdfcf9';
   ctx.fillRect(0,0,W,H);
 
-  const theory = 100/n;
   const yMax   = barYMax || computeBarYMax();
 
   // grid
@@ -1203,7 +1223,9 @@ function drawBarChart() {
   const barW2   = Math.max(4, groupW * 0.35);
   const gap     = Math.max(1, groupW * 0.05);
 
-  outcomes.forEach((o,i) => {
+  U.forEach((u,i) => {
+    const o        = u.label;
+    const theory   = 100 * u.weight / outcomes.length;
     const obs      = total>0 ? (counts[o]||0)/total*100 : 0;
     const overflow = obs > yMax;
     const obsClip  = Math.min(obs, yMax);
@@ -1232,7 +1254,7 @@ function drawBarChart() {
       ctx.fill();
       ctx.font = 'bold 9px Nunito, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(obs.toFixed(1)+'%', obsX+barW2/2, PAD.top+19);
+      ctx.fillText(obs.toFixed(1).replace('.', ',')+'%', obsX+barW2/2, PAD.top+19);
     }
 
     // theory bar
@@ -1255,7 +1277,7 @@ function drawBarChart() {
     } else if (scenario === 'die2') {
       lbl = (i+1).toString();
     } else {
-      lbl = n <= 12 ? (outcomeIcons[i]||o) : (n<=36 ? (i+1).toString() : '');
+      lbl = n <= 12 ? (u.icon||o) : (n<=36 ? (i+1).toString() : '');
     }
     if (lbl) {
       ctx.fillStyle = '#6b6456';
@@ -1302,7 +1324,7 @@ function drawConvChart() {
   ctx.fillRect(0,0,W,H);
 
   if (outcomes.length === 0) return;
-  const theory = 1/outcomes.length;
+  const theory = theoryOf(outcomes[0]);
 
   const PAD = {top:20, right:20, bottom:36, left:52};
   const cW  = W - PAD.left - PAD.right;
@@ -1331,7 +1353,7 @@ function drawConvChart() {
 
   // theory label
   ctx.fillStyle='#e76f51'; ctx.font='10px Space Mono,monospace'; ctx.textAlign='left';
-  ctx.fillText('Teorik '+( theory*100).toFixed(1)+'%', PAD.left+4, thY-4);
+  ctx.fillText('Teorik '+( theory*100).toFixed(1).replace('.', ',')+'%', PAD.left+4, thY-4);
 
   // observed path
   if (convHistory.length > 1) {
@@ -1390,21 +1412,21 @@ function drawConvChart() {
 function updateLLN() {
   if (total === 0 || outcomes.length === 0) return;
   const first  = outcomes[0];
-  const theory = 1/outcomes.length;
+  const theory = theoryOf(first);
   const obs    = (counts[first]||0)/total;
   const diff   = Math.abs(obs - theory)*100;
   const el     = document.getElementById('llnCallout');
   const converging = diff < 2;
   el.innerHTML = `
-    <strong>"${first}"</strong> çıktısı için<br>Teorik olasılık: 
-    <span class="deviation">%${(theory*100).toFixed(2)}</span> &nbsp;|&nbsp; 
-    Deneysel olasılık: <span class="deviation">%${(obs*100).toFixed(2)}</span> &nbsp;|&nbsp; 
-    Fark: <span class="deviation" style="color:${converging?'var(--accent3)':'var(--accent4)'}">±%${diff.toFixed(2)}</span>
+    <strong>"${esc(first)}"</strong> çıktısı için<br>Teorik olasılık: 
+    <span class="deviation">%${(theory*100).toFixed(2).replace('.', ',')}</span> &nbsp;|&nbsp; 
+    Deneysel olasılık: <span class="deviation">%${(obs*100).toFixed(2).replace('.', ',')}</span> &nbsp;|&nbsp; 
+    Fark: <span class="deviation" style="color:${converging?'var(--accent3)':'var(--accent4)'}">±%${diff.toFixed(2).replace('.', ',')}</span>
     <br><br>
     ${total >= 1000
       ? (converging
           ? `<strong>${total.toLocaleString('tr')} deney</strong> sonucunda deneysel olasılık, teorik olasılığa yakınsadı.<br>✅ Büyük Sayılar Yasası doğrulandı!`
-          : `<strong>${total.toLocaleString('tr')} deney</strong> yapıldı ancak fark hâlâ %${diff.toFixed(2)}.<br>⚠️ Daha fazla deney yapabilirsiniz.`)
+          : `<strong>${total.toLocaleString('tr')} deney</strong> yapıldı ancak fark hâlâ %${diff.toFixed(2).replace('.', ',')}.<br>⚠️ Daha fazla deney yapabilirsiniz.`)
       : `ℹ️ Büyük Sayılar Yasası'nı gözlemlemek için deney sayısını 1.000+ yapmanız önerilir.`
     }`;
 }

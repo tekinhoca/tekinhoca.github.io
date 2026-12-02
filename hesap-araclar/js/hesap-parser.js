@@ -54,6 +54,9 @@
     if (!kayit) {
       throw new Error('Beklenen sayı bulunamadı.');
     }
+    if (Math.abs(kayit.deger) > Number.MAX_SAFE_INTEGER) {
+      throw new Error('Sayı çok büyük: 9.007.199.254.740.991\'den büyük sayılarla kesin hesap yapılamıyor.');
+    }
     return kayit.deger;
   }
 
@@ -64,10 +67,18 @@
       return String(n);
     }
     if (Number.isInteger(n)) {
-      return n.toString();
+      if (Math.abs(n) <= Number.MAX_SAFE_INTEGER) {
+        return n.toString();
+      }
+      // 2^53'ün üstünde kesin tam sayı temsil edilemez: yaklaşık değer, Türkçe bilimsel gösterim
+      return '≈ ' + HM.bilimsel(n);
     }
     // en fazla 4 ondalık basamak, Türkçe virgülle
     const yuvarlak = Math.round(n * 10000) / 10000;
+    if (yuvarlak === 0) {
+      // 10^-14'ten küçük değerler kayan nokta gürültüsüdür: 0; ondan büyükleri bilimsel gösterim
+      return Math.abs(n) < 1e-14 ? '0' : '≈ ' + HM.bilimsel(n);
+    }
     return yuvarlak.toString().replace('.', ',');
   }
 
@@ -795,11 +806,11 @@
 
     /* ---- FAKTÖRİYEL: "6nın faktöriyeli" ---- */
     regexKalip('faktoriyel-iyelik', 'faktoriyel', /^\{SAYI(\d+)\}\s+fakt[oö]riyeli$/i,
-      (s, [a]) => HM.faktoriyel(sayiAl(s, a))),
+      (s, [a]) => HM.faktoriyelTam(sayiAl(s, a))),
 
     /* ---- FAKTÖRİYEL ---- */
     regexKalip('faktoriyel', 'faktoriyel', /^\{SAYI(\d+)\}\s+fakt[oö]riyel$/i,
-      (s, [a]) => HM.faktoriyel(sayiAl(s, a))),
+      (s, [a]) => HM.faktoriyelTam(sayiAl(s, a))),
 
     /* ---- ORAN ---- */
     // "4'e oranı 3" -> x / 4 = 3 -> x = 12

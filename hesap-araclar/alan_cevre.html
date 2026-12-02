@@ -912,6 +912,11 @@ function calcEskenar() {
   const unit = document.getElementById('esk-unit').value;
   if (!a||!d1||!d2||a<=0||d1<=0||d2<=0) throw new Error('Kenar ve iki köşegen için pozitif sayı girin.');
   if (d1/2 > a || d2/2 > a) throw new Error('Köşegen yarısı kenardan büyük olamaz (geçersiz eşkenar dörtgen).');
+  // Köşegenler birbirini dik ortalar: a² = (d₁/2)² + (d₂/2)². Yaklaşık (yuvarlanmış) girişler için %1 tolerans.
+  const kosegenKaresi = (d1/2)*(d1/2) + (d2/2)*(d2/2);
+  if (Math.abs(a*a - kosegenKaresi) > 0.01 * a * a) {
+    throw new Error('Girilen değerler tutarsız: eşkenar dörtgende köşegenler birbirini dik ortalar, bu yüzden a² = (d₁/2)² + (d₂/2)² olmalıdır. Girilen değerlerde a² = ' + fmtN(a*a) + ', (d₁/2)² + (d₂/2)² = ' + fmtN(kosegenKaresi) + '.');
+  }
   const alan = (d1*d2)/2, cevre = 4*a;
   const steps = `
     <div class="step"><strong>Çevre:</strong> \\( Ç = 4a = 4 \\times ${fmtN(a)} \\) = <strong>${fmtN(cevre)} ${unit}</strong></div>

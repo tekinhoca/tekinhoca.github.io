@@ -376,7 +376,7 @@ footer p {
       <input type="text" id="dataTitle" placeholder="Örn: Sınav puanları, boy ölçümleri…">
 
       <label class="field-label">Sayısal Veriyi Girin</label>
-      <textarea id="rawData" placeholder="Sayıları virgül veya enter ile ayırın&#10;Örn: 45, 72, 88, 55, 91, 63, 77, 84"></textarea>
+      <textarea id="rawData" placeholder="Sayıları virgül veya enter ile ayırın&#10;Örn: 45, 72, 88, 55, 91, 63, 77, 84&#10;Ondalık için nokta yazın (3.5) ya da ayırıcı olarak ; kullanıp virgül yazın (3,5; 4,25)"></textarea>
       <div class="hint">💡 Virgül (,) veya Enter ile ayırabilirsiniz. En az 3 değer giriniz.</div>
 
       <!-- AYKIRI DEĞER TOGGLE -->
@@ -466,9 +466,12 @@ function loadPreset(key) {
 // ════════════════════════════════════════════════════════
 //  PARSE & STATS
 // ════════════════════════════════════════════════════════
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+
 function parseInput() {
   const raw = document.getElementById('rawData').value;
-  const parts = raw.split(/[,\n]+/).map(s=>s.trim()).filter(s=>s.length>0);
+  // ";" kullanılmışsa değerler ";" veya satır sonuyla ayrılır ve virgül ondalık ayırıcı olur (3,5); aksi hâlde virgül ayırıcıdır
+  const parts = raw.split(raw.includes(';') ? /[;\n]+/ : /[,\n]+/).map(s=>s.trim()).filter(s=>s.length>0);
   if (parts.length < 3) throw new Error('En az 3 sayısal değer giriniz.');
   return parts.map(s => {
     const n = parseFloat(s.replace(',','.'));
@@ -562,8 +565,8 @@ function renderAll() {
   const title      = document.getElementById('dataTitle').value || 'Veri Seti';
   const showOut    = document.getElementById('showOutliers').checked;
   const s          = stats;
-  const fmt        = v => Number.isInteger(v) ? v.toString() : parseFloat(v.toFixed(4)).toString();
-  const fmt2       = v => parseFloat(v.toFixed(2)).toString();
+  const fmt        = v => Number.isInteger(v) ? v.toString() : parseFloat(v.toFixed(4)).toString().replace('.', ',');
+  const fmt2       = v => parseFloat(v.toFixed(2)).toString().replace('.', ',');
 
   const modeLabel  = s.isMultiMode
     ? s.modes.map(fmt2).join(', ') + '<span class="outlier-badge">çok tepeli</span>'
@@ -610,7 +613,7 @@ function renderAll() {
     </div>`;
 
   // ── SORTED LIST chips
-  const modeSet = new Set(s.modes.map(String));
+  const modeSet = new Set(s.modes.map(fmt2));
   const chipsHTML = s.sorted.map((v,i) => {
     const isMedian = (s.n%2===1)
       ? i===Math.floor(s.n/2)
@@ -639,7 +642,7 @@ function renderAll() {
   if (s.maxF === 1) insightText += `<br><p>ℹ️ Her değer yalnızca bir kez tekrar ettiğinden <strong>tepe değer yoktur</strong>.</p>`;
 
   document.getElementById('rightCol').innerHTML = `
-    <div><h2 style="font-family:'Lora',serif;font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:14px;">${title}</h2></div>
+    <div><h2 style="font-family:'Lora',serif;font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:14px;">${esc(title)}</h2></div>
 
     ${metricsHTML}
 
@@ -723,7 +726,7 @@ function drawNumLine() {
     const xp = xOf(v);
     ctx.strokeStyle='#c8c0b0';
     ctx.beginPath(); ctx.moveTo(xp,axisY-5); ctx.lineTo(xp,axisY+5); ctx.stroke();
-    ctx.fillText(parseFloat(v.toFixed(1)), xp, axisY+18);
+    ctx.fillText(String(parseFloat(v.toFixed(1))).replace('.', ','), xp, axisY+18);
   }
 
   // Hex renkleri (canvas CSS değişken tanımaz)
@@ -752,7 +755,7 @@ function drawNumLine() {
     ctx.fillStyle = color;
     ctx.font = 'bold 10px DM Sans,sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText(label + ': ' + parseFloat(val.toFixed(2)), xp, isTriangle ? axisY - 28 : axisY + yOff);
+    ctx.fillText(label + ': ' + String(parseFloat(val.toFixed(2))).replace('.', ','), xp, isTriangle ? axisY - 28 : axisY + yOff);
   }
 
   // Aykırı değer işaretleri
@@ -812,7 +815,7 @@ function drawDotPlot() {
     const v = min+i/tc*span, xp=xOf(v);
     ctx.strokeStyle='#c8c0b0';
     ctx.beginPath(); ctx.moveTo(xp,axisY-4); ctx.lineTo(xp,axisY+4); ctx.stroke();
-    ctx.fillText(parseFloat(v.toFixed(1)), xp, axisY+16);
+    ctx.fillText(String(parseFloat(v.toFixed(1))).replace('.', ','), xp, axisY+16);
   }
 
   // stack dots

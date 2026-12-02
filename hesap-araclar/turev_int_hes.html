@@ -901,6 +901,8 @@ function integralHesapla(){
 
   function ebob(x,y){ x=Math.abs(Math.round(x)); y=Math.abs(Math.round(y)); while(y){[x,y]=[y,x%y];} return x||1; }
   function kesirStr(pay, payda){
+    // Ondalık sınırlarda (ör. 0,5 ve 1,5) pay tam sayı değildir: kesir yerine ondalık değer yaz
+    if(!Number.isInteger(pay)) return fmt(pay/payda);
     if(payda===1||pay%payda===0) return `${pay/payda}`;
     const e=ebob(Math.abs(pay),payda);
     return `\\dfrac{${pay/e}}{${payda/e}}`;
@@ -913,7 +915,7 @@ function integralHesapla(){
     if(polinom[sec]){
       const {us, payda} = polinom[sec];
       const pay = Math.pow(xVal, us);
-      return pay===0 ? `0 + c` : `\\dfrac{${xVal}^{${us}}}{${payda}} + c = ${kesirStr(pay,payda)} + c`;
+      return pay===0 ? `0 + c` : `\\dfrac{${fmt(xVal)}^{${us}}}{${payda}} + c = ${kesirStr(pay,payda)} + c`;
     }
     return `${fmt(fonk.F(xVal))} + c`;
   }
@@ -1024,11 +1026,19 @@ function alanHacimHesapla() {
   const N = 4000, dx = (xB - xA) / N;
   const kesisimler = [];
   let prev = fn1(xA) - fn2(xA);
+  // Kesişim ızgara noktasının tam üzerindeyse (ör. x²=4 için x=±2) işaret değişimi görülmez: sıfırı ayrıca yakala
+  const sifirMi = (xv, fark) => isFinite(fark) && Math.abs(fark) < 1e-12 * Math.max(1, Math.abs(fn1(xv)), Math.abs(fn2(xv)));
+  if (sifirMi(xA, prev)) kesisimler.push(xA);
   
   for (let i = 1; i <= N; i++) {
     const x = xA + i * dx;
     const cur = fn1(x) - fn2(x);
     if (!isFinite(cur)) { prev = cur; continue; }
+    if (sifirMi(x, cur)) {
+      if (kesisimler.length === 0 || Math.abs(x - kesisimler[kesisimler.length - 1]) > 1e-3) kesisimler.push(x);
+      prev = cur; continue;
+    }
+    if (sifirMi(x - dx, prev)) { prev = cur; continue; }
     if (isFinite(prev) && prev * cur < 0) {
       let lo = x - dx, hi = x;
       for (let j = 0; j < 30; j++) {
@@ -1065,7 +1075,8 @@ function alanHacimHesapla() {
     const y1 = fn1(x); const y2 = fn2(x);
     if (isFinite(y1) && isFinite(y2)) {
       alan += Math.abs(y1 - y2) * dxA;
-      hacimX += Math.abs(y1 * y1 - y2 * y2) * dxA;
+      // Eğriler x-ekseninin aynı tarafındaysa halka (π|f²−g²|); zıt taraftaysa bölge ekseni kestiği için tam disk (π·max(f²,g²))
+      hacimX += ((y1 * y2 >= 0) ? Math.abs(y1 * y1 - y2 * y2) : Math.max(y1 * y1, y2 * y2)) * dxA;
     }
   }
   hacimX = hacimX * Math.PI;
@@ -1091,6 +1102,7 @@ function alanHacimHesapla() {
       <div class="step-line"><span class="hl">3. Dönel Nesnenin Hacmi İçin Belirli İntegral:</span><br>Bölgenin (\\(x\\)-ekseni) etrafında \\(360°\\) döndürülmesiyle oluşan nesnenin hacim formülü:</div>
       <div style="margin: 6px 0 12px 20px;">\\(V = \\pi \\int_{a}^{b} |f(x)^2 - g(x)^2|\\,dx = \\pi \\int_{${fmt(a,3)}}^{${fmt(b,3)}} |(${tex1})^2 - (${tex2})^2|\\,dx\\)</div>
       <div class="step-line">Kareler farkının integrali alındığında dönel cismin hacmi: <span class="hl">\\(V \\approx ${fmt(hacimX,4)}\\text{ br}^3\\)</span> bulunur.</div>
+      <div class="step-line" style="font-size:0.82rem;color:var(--text-dim)">Not: İki eğri x-ekseninin farklı taraflarındaysa (f·g &lt; 0) bölge ekseni kestiği için kesit tam bir disktir; o aralıkta yarıçap karesi en büyük |y|² alınır (π·max(f², g²)).</div>
     `;
   }
   stepsPanel.innerHTML = adimHtml;

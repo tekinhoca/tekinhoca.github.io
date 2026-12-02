@@ -1187,7 +1187,7 @@ function koniPisagor() {
   // Tümü girilmişse doğrulama yap
   else if (rOk && hOk && lOk) {
     const fark = Math.abs(l*l - r*r - h*h);
-    if (fark > 0.01) {
+    if (fark > 0.01 * l * l) {   // yuvarlanmış girişler için %1 göreli tolerans
       showErr('koni-error',`Uyarı: l² = r² + h² sağlanmıyor (fark: ${fmtR2(fark)}). Lütfen bir alanı boş bırakın.`);
       return;
     }
@@ -1240,10 +1240,11 @@ function calcKoni() {
     document.getElementById('koni-r').classList.add('pis-calc');
     document.getElementById('koni-r').readOnly = true;
   } else if (rOk && hOk && lOk) {
-    // Üçü de girilmiş — tutarlılık kontrolü yap ama hesaplamayı durdurma
+    // Üçü de girilmişse tutarlılık kontrolü: tutarsız değerlerle yanal alan (l) ve hacim (h) birbiriyle çelişir, hesaplama yapılmaz
     const fark = Math.abs(l*l - r*r - h*h);
-    if (fark > 0.5) {
-      showErr('koni-error',`Uyarı: l² = r² + h² tam sağlanmıyor (fark: ${fmtR2(fark)}). Hesaplama yine de yapılıyor.`);
+    if (fark > 0.01 * l * l) {
+      showErr('koni-error',`Girilen değerler tutarsız: l² = r² + h² sağlanmıyor (fark: ${fmtR2(fark)}). Üç değerden birini boş bırakın; o, diğer ikisinden hesaplanır.`);
+      return;
     }
   }
 
@@ -1252,7 +1253,7 @@ function calcKoni() {
   const u2=unit+'²', u3=unit+'³';
   const taban=pi*r*r, yanal=pi*r*l, toplam=yanal+taban, hacim=pi*r*r*h/3;
   const merkez = (r/l)*360;
-  const pisOk = Math.abs(l*l-r*r-h*h) < 0.5;
+  const pisOk = Math.abs(l*l-r*r-h*h) <= 0.01 * l * l;
 
   const cards=[
     {cls:'yanal', label:'Yanal Yüzey Alanı', val:fmtR2(yanal),  unit:u2, sub:`πra = ${piS}×${fmtR2(r)}×${fmtR2(l)}`},

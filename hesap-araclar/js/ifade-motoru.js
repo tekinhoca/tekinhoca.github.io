@@ -126,20 +126,21 @@
     }
 
     function terimAyristir() {
-      let deger = kuvvetAyristir();
+      let deger = oncekAyristir();
       while (islecMi('*') || islecMi('/')) {
         const op = ilerle().value;
-        const sag = kuvvetAyristir();
+        const sag = oncekAyristir();
         deger = (op === '*') ? HM.carp(deger, sag) : HM.bol(deger, sag);
       }
       return deger;
     }
 
+    // Üs, tekli eksiden ÖNCE bağlanır: -2^2 = -(2^2) = -4; 2^-3 = 2^(-3).
     function kuvvetAyristir() {
-      const taban = oncekAyristir();
+      const taban = sonekAyristir();
       if (islecMi('^')) {
         ilerle();
-        const us = kuvvetAyristir(); // sağdan birleşimli
+        const us = oncekAyristir(); // sağdan birleşimli; üste tekli işaret serbest
         return HM.us(taban, us);
       }
       return taban;
@@ -148,7 +149,7 @@
     function oncekAyristir() {
       if (islecMi('-')) { ilerle(); return -oncekAyristir(); }
       if (islecMi('+')) { ilerle(); return oncekAyristir(); }
-      return sonekAyristir();
+      return kuvvetAyristir();
     }
 
     function sonekAyristir() {
@@ -188,7 +189,13 @@
           case 'sqrt': return HM.kok(ic, 2);
           case 'sin': return Math.sin(ic * Math.PI / 180);
           case 'cos': return Math.cos(ic * Math.PI / 180);
-          case 'tan': return Math.tan(ic * Math.PI / 180);
+          case 'tan': {
+            const kalan = ((ic % 180) + 180) % 180;
+            if (Math.abs(kalan - 90) < 1e-9) {
+              throw new Error('tan(' + ic + '°) tanımsızdır (cos ' + ic + '° = 0).');
+            }
+            return Math.tan(ic * Math.PI / 180);
+          }
           case 'log': return Math.log10(ic);
           case 'ln': return Math.log(ic);
           default: throw new Error('Bilinmeyen fonksiyon: ' + t.value);
@@ -209,8 +216,9 @@
     }
 
     const normalize = ifadeMetni
-      .replace(/[×xX]/g, '*')
-      .replace(/÷/g, '/')
+      .replace(/[×xX·]/g, '*')
+      .replace(/[÷:]/g, '/')
+      .replace(/[−–]/g, '-')
       .replace(/,/g, '.');
 
     const tokens = tokenize(normalize);
@@ -219,7 +227,15 @@
     }
 
     const ayristirici = ayristiriciOlustur(tokens);
-    const sonuc = ayristirici.ifadeAyristir();
+    let sonuc;
+    try {
+      sonuc = ayristirici.ifadeAyristir();
+    } catch (hata) {
+      if (hata instanceof RangeError) {
+        throw new Error('İfade çok uzun veya çok derin iç içe parantez içeriyor.');
+      }
+      throw hata;
+    }
 
     if (!ayristirici.tumTokenlerTuketildi()) {
       throw new Error('İfade hatalı: fazladan karakter var.');

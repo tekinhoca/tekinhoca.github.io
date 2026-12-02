@@ -449,7 +449,7 @@ footer p {
       <!-- SAYISAL: siniflandirma -->
       <div id="classifyBlock" style="display:none;">
         <label class="field-label">Sınıflandırma</label>
-        <select id="classifyMode" onchange="render()">
+        <select id="classifyMode">
           <option value="none">Sınıflandırma yok (her değer ayrı)</option>
           <option value="auto">Otomatik sınıflar (Sturges kuralı)</option>
           <option value="manual">Manuel sınıf aralığı</option>
@@ -586,9 +586,15 @@ function loadPreset(key) {
 // ════════════════════════════════════════════════════════
 //  PARSE
 // ════════════════════════════════════════════════════════
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const fmtTR = (v, d) => parseFloat(Number(v).toFixed(d)).toString().replace('.', ',');
+const pctSayi = s => parseFloat(String(s).replace(',', '.'));
+const yuv9 = x => Math.round(x * 1e9) / 1e9;   // 0,1 + 0,2 gibi kayan nokta gürültüsünü temizler
+
 function parseInput() {
   const raw = document.getElementById('rawData').value;
-  const parts = raw.split(/[,\n]+/).map(s => s.trim()).filter(s => s.length > 0);
+  // ";" kullanılmışsa değerler ";" veya satır sonuyla ayrılır ve virgül ondalık ayırıcı olur (3,5); aksi hâlde virgül ayırıcıdır
+  const parts = raw.split(raw.includes(';') ? /[;\n]+/ : /[,\n]+/).map(s => s.trim()).filter(s => s.length > 0);
   if (parts.length < 2) throw new Error('En az 2 veri değeri giriniz.');
   if (dataType === 'sayisal') {
     const nums = parts.map(s => {
@@ -598,7 +604,8 @@ function parseInput() {
     });
     return nums;
   }
-  return parts.map(s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase());
+  // Türkçe büyük/küçük harf kuralları: izmir → İzmir, ISPARTA → Isparta (İ/I ve i/ı karışmaz)
+  return parts.map(s => s.charAt(0).toLocaleUpperCase('tr-TR') + s.slice(1).toLocaleLowerCase('tr-TR'));
 }
 
 // ════════════════════════════════════════════════════════
@@ -613,6 +620,7 @@ function buildFreqTable(data) {
       // each unique value separate
       entries = buildCounts(data.map(String));
       entries.sort((a,b) => parseFloat(a.label) - parseFloat(b.label));
+      entries.forEach(e => { e.label = e.label.replace('.', ','); });   // gösterimde ondalık virgül
     } else {
       // classify into intervals
       const min = Math.min(...data);
@@ -624,14 +632,14 @@ function buildFreqTable(data) {
         w = Math.ceil((max - min) / k);
         if (w < 1) w = 1;
       } else {
-        w = parseFloat(document.getElementById('classWidth').value);
+        w = parseFloat(document.getElementById('classWidth').value.replace(',', '.'));
         if (!w || w <= 0) throw new Error('Geçerli bir sınıf aralığı genişliği girin.');
       }
       // build intervals starting from floor(min/w)*w
-      const start = Math.floor(min / w) * w;
+      const start = yuv9(Math.floor(min / w) * w);
       const intervals = [];
-      for (let lo = start; lo <= max; lo += w) {
-        intervals.push({ lo, hi: lo + w });
+      for (let i = 0; yuv9(start + i * w) <= max; i++) {
+        intervals.push({ lo: yuv9(start + i * w), hi: yuv9(start + (i + 1) * w) });
       }
       entries = intervals.map(iv => {
         const cnt = data.filter(v => v >= iv.lo && v < iv.hi).length;
@@ -639,7 +647,7 @@ function buildFreqTable(data) {
         const lastExtra = (iv.hi > max)
           ? data.filter(v => v >= iv.lo && v <= iv.hi).length - cnt
           : 0;
-        return { label: `[${iv.lo} – ${iv.hi})`, freq: cnt + lastExtra };
+        return { label: `[${String(iv.lo).replace('.', ',')} – ${String(iv.hi).replace('.', ',')})`, freq: cnt + lastExtra };
       }).filter(e => e.freq > 0);
     }
   } else {
@@ -655,10 +663,10 @@ function buildFreqTable(data) {
     return {
       label:   e.label,
       freq:    e.freq,
-      rel:     (e.freq / total).toFixed(4),
-      pct:     (e.freq / total * 100).toFixed(2),
+      rel:     (e.freq / total).toFixed(4).replace('.', ','),
+      pct:     (e.freq / total * 100).toFixed(2).replace('.', ','),
       cumFreq: cumFreq,
-      cumPct:  cumPct.toFixed(2),
+      cumPct:  cumPct.toFixed(2).replace('.', ','),
       color:   COLORS[i % COLORS.length]
     };
   });
@@ -676,19 +684,21 @@ function buildCounts(arr) {
 function computeStats(data) {
   const n = parsedData.length;
   if (dataType === 'kategorik') {
-    const modeEntry = freqTable.reduce((a,b) => b.freq>a.freq ? b : a, freqTable[0]);
+    const maxFreq = Math.max(...freqTable.map(e => e.freq));
+    const tepeler = freqTable.filter(e => e.freq === maxFreq);   // eşitlik varsa hepsi tepe değerdir
+    const modeEntry = tepeler[0];
     return {
       n,
       categories: freqTable.length,
-      mode: modeEntry ? modeEntry.label : '—',
+      mode: tepeler.length === freqTable.length && tepeler.length > 1 ? 'Tümü eşit' : (tepeler.length ? tepeler.map(e => e.label).join(', ') : '—'),
       modePct: modeEntry ? modeEntry.pct+'%' : '—'
     };
   } else {
     const sorted = [...data].sort((a,b)=>a-b);
-    const mean = (data.reduce((s,v)=>s+v,0)/n).toFixed(2);
+    const mean = fmtTR(data.reduce((s,v)=>s+v,0)/n, 2);
     const mid  = Math.floor(n/2);
-    const median = n%2 ? sorted[mid] : ((sorted[mid-1]+sorted[mid])/2).toFixed(1);
-    const range = (sorted[sorted.length-1] - sorted[0]).toFixed(1);
+    const median = fmtTR(n%2 ? sorted[mid] : (sorted[mid-1]+sorted[mid])/2, 2);
+    const range = fmtTR(sorted[sorted.length-1] - sorted[0], 2);
     const modeEntry = freqTable.reduce((a,b) => b.freq>a.freq ? b : a, freqTable[0]);
     return { n, mean, median, range, mode: modeEntry?.label||'—' };
   }
@@ -732,8 +742,8 @@ function renderAll() {
     statsHTML = `
       <div class="stat-card"><div class="st-label">Veri Sayısı</div><div class="st-val">${stats.n}</div><div class="st-sub">toplam gözlem</div></div>
       <div class="stat-card"><div class="st-label">Kategori</div><div class="st-val">${stats.categories}</div><div class="st-sub">farklı değer</div></div>
-      <div class="stat-card"><div class="st-label">Tepe Değer</div><div class="st-val" style="font-size:1.05rem">${stats.mode}</div><div class="st-sub">${stats.modePct} ile en sık</div></div>
-      <div class="stat-card"><div class="st-label">En Az Sıklık</div><div class="st-val" style="font-size:1.05rem">${freqTable[freqTable.length-1]?.label||'—'}</div><div class="st-sub">${freqTable[freqTable.length-1]?.pct||0}% ile en seyrek</div></div>
+      <div class="stat-card"><div class="st-label">Tepe Değer</div><div class="st-val" style="font-size:1.05rem">${esc(stats.mode)}</div><div class="st-sub">${stats.modePct} ile en sık</div></div>
+      <div class="stat-card"><div class="st-label">En Az Sıklık</div><div class="st-val" style="font-size:1.05rem">${esc(freqTable[freqTable.length-1]?.label||'—')}</div><div class="st-sub">${freqTable[freqTable.length-1]?.pct||0}% ile en seyrek</div></div>
     `;
   } else {
     statsHTML = `
@@ -749,7 +759,7 @@ function renderAll() {
     <tr>
       <td class="td-val">
         <span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${row.color};margin-right:6px;vertical-align:middle;"></span>
-        ${row.label}
+        ${esc(row.label)}
       </td>
       <td class="td-freq">${row.freq}</td>
       <td class="td-rel">${row.rel}</td>
@@ -757,7 +767,7 @@ function renderAll() {
 
       <td style="min-width:80px">
         <div class="mini-bar-wrap">
-          <div class="mini-bar-fill" style="width:${row.pct}%;background:${row.color};"></div>
+          <div class="mini-bar-fill" style="width:${pctSayi(row.pct)}%;background:${row.color};"></div>
         </div>
       </td>
     </tr>
@@ -769,7 +779,7 @@ function renderAll() {
 
   document.getElementById('rightCol').innerHTML = `
     <div style="padding:0;">
-      <h2 style="font-family:'Lora',serif;font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:14px;">${title}</h2>
+      <h2 style="font-family:'Lora',serif;font-size:1.1rem;font-weight:700;color:var(--accent);margin-bottom:14px;">${esc(title)}</h2>
     </div>
 
     <div class="stats-strip">${statsHTML}</div>
@@ -858,7 +868,7 @@ function drawBarChart(ctx, W, H) {
   const PAD = {top:24, right:20, bottom:52, left:52};
   const cW = W-PAD.left-PAD.right, cH = H-PAD.top-PAD.bottom;
   const n  = freqTable.length;
-  const maxPct = Math.max(...freqTable.map(r=>parseFloat(r.pct)));
+  const maxPct = Math.max(...freqTable.map(r=>pctSayi(r.pct)));
   const yMax   = Math.min(100, maxPct * 1.3);
 
   // bg
@@ -879,7 +889,7 @@ function drawBarChart(ctx, W, H) {
   const bW = Math.max(8, gW*0.55);
 
   freqTable.forEach((row,i) => {
-    const pct = parseFloat(row.pct);
+    const pct = pctSayi(row.pct);
     const x   = PAD.left + i*gW + gW/2;
     const bH  = (pct/yMax)*cH;
     const bX  = x - bW/2;
@@ -935,7 +945,7 @@ function drawPieChart(ctx, W, H) {
     ctx.strokeStyle='#fdfcf9'; ctx.lineWidth=2; ctx.stroke();
 
     // label inside if slice big enough
-    if (parseFloat(row.pct) > 6) {
+    if (pctSayi(row.pct) > 6) {
       const mid = angle + slice/2;
       const lx  = cx + Math.cos(mid)*r*0.65;
       const ly  = cy + Math.sin(mid)*r*0.65;
@@ -972,7 +982,7 @@ function drawLineChart(ctx, W, H) {
   const PAD = {top:30, right:20, bottom:52, left:52};
   const cW = W-PAD.left-PAD.right, cH = H-PAD.top-PAD.bottom;
   const n  = freqTable.length;
-  const maxPct = Math.max(...freqTable.map(r=>parseFloat(r.pct)));
+  const maxPct = Math.max(...freqTable.map(r=>pctSayi(r.pct)));
   const yMax   = Math.min(100, maxPct * 1.3);
 
   ctx.fillStyle='#fdfcf9'; ctx.fillRect(0,0,W,H);
@@ -989,7 +999,7 @@ function drawLineChart(ctx, W, H) {
 
   const pts = freqTable.map((row,i) => ({
     x: PAD.left + (n===1 ? cW/2 : i/(n-1)*cW),
-    y: PAD.top+cH-(parseFloat(row.pct)/yMax)*cH,
+    y: PAD.top+cH-(pctSayi(row.pct)/yMax)*cH,
     row
   }));
 

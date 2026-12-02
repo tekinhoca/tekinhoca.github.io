@@ -472,7 +472,7 @@ footer p {
 function fmt(v, d=6){
   if(Number.isNaN(v)) return "tanımsız";
   if(!isFinite(v)) return v>0?"∞":"-∞";
-  return parseFloat(v.toFixed(d)).toString();
+  return parseFloat(v.toFixed(d)).toString().replace(".",",");
 }
 /* Bağıl hata da dikkate alan yakınlık kontrolü:
    küçük mertebeli sayılarda mutlak tolerans, büyük mertebeli sayılarda bağıl tolerans kullanılır. */
@@ -502,7 +502,7 @@ const BELİRSİZLİK = {
   ex_x:     { tur:"0/0", acik:"x=0'da (e⁰−1)=0, payda 0 olur.", yol:"L'Hôpital uygulanır: (eˣ−1)' = eˣ, (x)' = 1 → lim eˣ = e⁰ = 1", sonuc:"1" },
   ln1px_x:  { tur:"0/0", acik:"x=0'da ln(1+0)=0, payda 0 olur.", yol:"L'Hôpital uygulanır: (ln(1+x))' = 1/(1+x), (x)' = 1 → lim 1/(1+x) = 1", sonuc:"1" },
   x2_inf:   { tur:"∞/∞", acik:"x→∞'da hem pay hem payda ∞ olur.", yol:"Pay ve payda x² ile bölünür: 1/(1+1/x²) → x→∞'da 1/x²→0 → lim = 1", sonuc:"1" },
-  xsinx:    { tur:"0·∞", acik:"x→0⁺'da x→0, sin(1/x) ise [−1,1] aralığında sınırlı kalarak sonsuz kez salınır ve tek başına bir limite yaklaşmaz.", yol:"|sin(1/x)| ≤ 1 olduğundan |x·sin(1/x)| ≤ |x| → 0. Sıkıştırma teoremi ile limit = 0.", sonuc:"0" }
+  xsinx:    { tur:"0 · (sınırlı, limiti olmayan)", acik:"x→0⁺'da x→0, sin(1/x) ise [−1,1] aralığında sınırlı kalarak sonsuz kez salınır ve tek başına bir limite yaklaşmaz.", yol:"|sin(1/x)| ≤ 1 olduğundan |x·sin(1/x)| ≤ |x| → 0. Sıkıştırma teoremi ile limit = 0.", sonuc:"0" }
 };
 
 /* ══════════════════════════════════
@@ -529,7 +529,8 @@ function yaklaşımTablosu(){
     if(typeof math === "undefined"){ showWarn("yWarn","⚠️ Hesaplama kütüphanesi yüklenemedi."); return; }
     try {
       const derlenmis = math.compile(expr);
-      fn = x => derlenmis.evaluate({x});
+      // Gerçel olmayan sonuçlar (sqrt(-1) → karmaşık sayı, mantıksal değer vb.) tanımsız sayılır
+      fn = x => { const v = derlenmis.evaluate({x}); return (typeof v === "number") ? v : NaN; };
       fn(aVal+0.1);
     }
     catch(e){ showWarn("yWarn","⚠️ Geçersiz fonksiyon ifadesi."); return; }
@@ -570,12 +571,20 @@ function yaklaşımTablosu(){
   const sagSon  = fn(aVal + adimlar[n-1]);
   const sagOnce = fn(aVal + adimlar[n-2]);
 
-  const solKararli = yakinMi(solSon, solOnce);
-  const sagKararli = yakinMi(sagSon, sagOnce);
-  const ikiYonluEsit = yakinMi(solSon, sagSon);
+  // Değerler adım adım büyüyerek (≥5 kat) sonsuza gidiyorsa limit gerçel sayı değil, ıraksama vardır
+  const iraksar = (son, once) => Number.isFinite(son) && Number.isFinite(once) &&
+    Math.abs(son) > 1e4 && Math.abs(son) > 5*Math.abs(once) && Math.sign(son) === Math.sign(once);
+  const solIrak = iraksar(solSon, solOnce);
+  const sagIrak = iraksar(sagSon, sagOnce);
+  const solTanimsiz = Number.isNaN(solSon);
+  const sagTanimsiz = Number.isNaN(sagSon);
+  const solKararli = yakinMi(solSon, solOnce) || solIrak;
+  const sagKararli = yakinMi(sagSon, sagOnce) || sagIrak;
+  const ikiYonluEsit = !solIrak && !sagIrak && yakinMi(solSon, sagSon);
+  const ikiYonluInf = solIrak && sagIrak && Math.sign(solSon) === Math.sign(sagSon);
 
-  const solStr = fmt(solSon);
-  const sagStr = fmt(sagSon);
+  const solStr = solIrak ? (solSon > 0 ? "+∞ (ıraksıyor)" : "−∞ (ıraksıyor)") : fmt(solSon);
+  const sagStr = sagIrak ? (sagSon > 0 ? "+∞ (ıraksıyor)" : "−∞ (ıraksıyor)") : fmt(sagSon);
 
   let html = `<table class="yakl-table"><thead><tr>
     <th>Yön</th><th>x</th><th>f(x)</th>
@@ -583,7 +592,7 @@ function yaklaşımTablosu(){
   html += solSatirlar;
   html += sagSatirlar;
   html += `<tr class="limit-row"><td colspan="2">Limit tahmini</td>
-    <td>${ikiYonluEsit ? fmt((solSon+sagSon)/2) : "Sol: "+solStr+" / Sağ: "+sagStr}</td></tr>`;
+    <td>${ikiYonluEsit ? fmt((solSon+sagSon)/2) : (ikiYonluInf ? (solSon > 0 ? "+∞" : "−∞") : "Sol: "+solStr+" / Sağ: "+sagStr)}</td></tr>`;
   html += `</tbody></table>`;
   tablo.innerHTML = html;
 
@@ -598,7 +607,7 @@ function yaklaşımTablosu(){
     faNotu = `<br><span style="font-size:0.82rem;color:var(--text-dim)">Not: f(${fmt(aVal,4)}) hesaplanamıyor; ancak limit farklı bir değere yaklaşabilir.</span>`;
   }
 
-  const kararsizlikNotu = (!solKararli || !sagKararli)
+  const kararsizlikNotu = ((!solKararli && !solTanimsiz) || (!sagKararli && !sagTanimsiz))
     ? `<br><span style="font-size:0.82rem;color:var(--accent2)">Uyarı: son iki adımdaki (1e-5 → 1e-6) değerler arasında belirgin fark var; yakınsama kararsız görünüyor, sonucu temkinli yorumlayın.</span>`
     : "";
 
@@ -608,7 +617,11 @@ function yaklaşımTablosu(){
     `Sağ limit ≈ <strong>${sagStr}</strong><br>` +
     (ikiYonluEsit
       ? `İki yönlü limit ≈ <strong>${fmt((solSon+sagSon)/2)}</strong> → <strong>mevcut</strong>.`
-      : `İki yönlü limit → <strong>mevcut değil</strong> (sol ve sağ limit birbirine eşit değil).`)
+      : (ikiYonluInf
+        ? `İki yönlü limit → <strong>${solSon > 0 ? "+∞" : "−∞"}</strong>: değerler sonsuza ıraksıyor, limit gerçel bir sayı olarak <strong>mevcut değil</strong>.`
+        : ((solTanimsiz || sagTanimsiz)
+          ? `İki yönlü limit → <strong>mevcut değil</strong> (fonksiyon ${solTanimsiz && sagTanimsiz ? "iki yönde de" : (solTanimsiz ? "soldan" : "sağdan")} gerçel değer almıyor).`
+          : `İki yönlü limit → <strong>mevcut değil</strong> (sol ve sağ limit birbirine eşit değil).`)))
     + kararsizlikNotu + faNotu;
 }
 

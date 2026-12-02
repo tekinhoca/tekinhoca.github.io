@@ -455,8 +455,8 @@ function hesapla(){
   if(a<=0||birEsitMi(a)){ res.className="result-box empty"; res.innerHTML="Taban ve sayı girip Hesapla'ya basın."; steps.style.display="none"; steps.innerHTML=""; showWarn("hWarn","⚠️ Taban a > 0 ve a ≠ 1 olmalıdır."); return; }
   if(b<=0){ res.className="result-box empty"; res.innerHTML="Taban ve sayı girip Hesapla'ya basın."; steps.style.display="none"; steps.innerHTML=""; showWarn("hWarn","⚠️ Sayı b > 0 olmalıdır."); return; }
 
-  const aFmt = fmt(a,6).replace(/,?0+$/,"");
-  const bFmt = fmt(b,6).replace(/,?0+$/,"");
+  const aFmt = fmt(a,6);
+  const bFmt = fmt(b,6);
 
   // Soru kutusunu göster
   res.className = "result-box";
@@ -513,7 +513,7 @@ function kuralGoster(){
   if(a<=0||birEsitMi(a)){ grid.style.display="none"; grid.innerHTML=""; showWarn("kWarn","⚠️ Taban a > 0 ve a ≠ 1 olmalıdır."); return; }
   if(m<=0||n<=0){ grid.style.display="none"; grid.innerHTML=""; showWarn("kWarn","⚠️ m ve n pozitif olmalıdır."); return; }
 
-  const A=fmt(a,0), M=fmt(m,0), N=fmt(n,0), K=fmt(k,0);
+  const A=fmt(a,6), M=fmt(m,6), N=fmt(n,6), K=fmt(k,6);
   const lm  = log(a,m), ln_ = log(a,n);
   const lmn_v = log(a,m*n), lmd_v = log(a,m/n), lmk_v = log(a,Math.pow(m,k));
   const lmF=fmt(lm), lnF=fmt(ln_);
@@ -599,7 +599,7 @@ function tabanDonusumu(){
     <div class="conv-card" style="grid-column:1/-1; background:var(--surface); border:1px solid var(--border);">
       <div class="conv-label">Aranan Değer</div>
       <div class="conv-formula" style="font-size:0.95rem;">
-        \\(\\log_{${fmt(a,0)}} ${fmt(b,0)} = c\\)
+        \\(\\log_{${fmt(a,6)}} ${fmt(b,6)} = c\\)
       </div>
     </div>`;
 
@@ -610,9 +610,9 @@ function tabanDonusumu(){
     <div class="conv-card" style="grid-column:1/-1; background:var(--surface); border:2px solid var(--accent);">
       <div class="conv-label" style="color:var(--accent);">Özgün Çözüm</div>
       <div class="conv-formula" style="line-height:2;">
-        \\(${fmt(b,0)} = ${fmt(a,0)}^{${c}}\\)<br>
-        \\(\\log_{${fmt(a,0)}} ${fmt(b,0)} = \\log_{${fmt(a,0)}} ${fmt(a,0)}^{${c}}\\)<br>
-        \\(\\Rightarrow \\log_{${fmt(a,0)}} ${fmt(b,0)} = ${c}\\)
+        \\(${fmt(b,6)} = ${fmt(a,6)}^{${c}}\\)<br>
+        \\(\\log_{${fmt(a,6)}} ${fmt(b,6)} = \\log_{${fmt(a,6)}} ${fmt(a,6)}^{${c}}\\)<br>
+        \\(\\Rightarrow \\log_{${fmt(a,6)}} ${fmt(b,6)} = ${c}\\)
       </div>
     </div>`;
   }
@@ -625,14 +625,14 @@ function tabanDonusumu(){
     <div class="conv-card">
       <div class="conv-label">log<sub>10</sub> Kullanarak</div>
       <div class="conv-formula">
-        \\(\\log_{${fmt(a,0)}} ${fmt(b,0)} = \\dfrac{\\log ${fmt(b,0)}}{\\log ${fmt(a,0)}}\\)<br><br>
+        \\(\\log_{${fmt(a,6)}} ${fmt(b,6)} = \\dfrac{\\log ${fmt(b,6)}}{\\log ${fmt(a,6)}}\\)<br><br>
         \\(= \\dfrac{${fmt(Math.log10(b))}}{${fmt(Math.log10(a))}} = ${onlukFmt}\\)
       </div>
     </div>
     <div class="conv-card">
       <div class="conv-label">ln Kullanarak</div>
       <div class="conv-formula">
-        \\(\\log_{${fmt(a,0)}} ${fmt(b,0)} = \\dfrac{\\ln ${fmt(b,0)}}{\\ln ${fmt(a,0)}}\\)<br><br>
+        \\(\\log_{${fmt(a,6)}} ${fmt(b,6)} = \\dfrac{\\ln ${fmt(b,6)}}{\\ln ${fmt(a,6)}}\\)<br><br>
         \\(= \\dfrac{${fmt(Math.log(b))}}{${fmt(Math.log(a))}} = ${doğalFmt}\\)
       </div>
     </div>`;

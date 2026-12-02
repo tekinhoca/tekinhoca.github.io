@@ -563,6 +563,7 @@ function hesapla(){
   const a1v=tamSayilar.a1, b1v=tamSayilar.b1, a2v=tamSayilar.a2, b2v=tamSayilar.b2;
   const k = seciliTur==='dogru' ? b1v/a1v : a1v*b1v;
 
+  const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   const birim1 = document.getElementById('birim1').value.trim() || '1. Büyüklük';
   const birim2 = document.getElementById('birim2').value.trim() || '2. Büyüklük';
 
@@ -572,16 +573,16 @@ function hesapla(){
     banner.className='type-banner dogru';
 banner.innerHTML =
     '<span class="banner-icon">✦</span>' +
-    birim1.toLocaleUpperCase('tr-TR') +
+    esc(birim1.toLocaleUpperCase('tr-TR')) +
     ' değeri artarken ' +
-    birim2.toLocaleUpperCase('tr-TR') +
+    esc(birim2.toLocaleUpperCase('tr-TR')) +
     ' değerinin de artacağını düşünüyorsanız DOĞRU ORANTI doğru seçimdir.<br>DEĞİŞTİRMEK İSTER MİSİNİZ?';  } else {
     banner.className='type-banner ters';
 banner.innerHTML =
     '<span class="banner-icon">✦</span>' +
-    birim1.toLocaleUpperCase('tr-TR') +
+    esc(birim1.toLocaleUpperCase('tr-TR')) +
     ' değeri artarken ' +
-    birim2.toLocaleUpperCase('tr-TR') +
+    esc(birim2.toLocaleUpperCase('tr-TR')) +
     ' değerinin azalacağını düşünüyorsanız TERS ORANTI doğru seçimdir.<br>DEĞİŞTİRMEK İSTER MİSİNİZ?';  }
 
   // Tablo
@@ -619,7 +620,7 @@ banner.innerHTML =
   // ── Adım kutusu (MathJax) ──────────────────────────────────
   const xFmt = fmtR2(x);
   const stepsEl = document.getElementById('steps-box');
-  stepsEl.innerHTML = adimHTMLUret(seciliTur, a1v, b1v, a2v, b2v, x, bilinmeyen, bilinmeyen_birim, k, birim1, birim2);
+  stepsEl.innerHTML = adimHTMLUret(seciliTur, a1v, b1v, a2v, b2v, x, bilinmeyen, esc(bilinmeyen_birim), k, esc(birim1), esc(birim2));
   if(window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([stepsEl]).catch(()=>{});
 
   // Sol panel extra bilgi
@@ -818,20 +819,15 @@ function soruUret(){
   const s = soruHavuzu[idx];
   const t = s.tur;
 
-  // Tam bölünme garantili sayı çiftleri
+  // Tam bölünme garantili sayı çiftleri: ters orantıda b2 = b1 / cp[0] tam sayı olmalı.
+  // (a2 ve b2 AYNI çarpanla üretilir; aksi hâlde cevap anahtarı soruyla çelişir.)
   const carpanlar = [[2,3],[3,4],[2,5],[4,5],[3,5],[2,4]];
-  const cp = carpanlar[Math.floor(Math.random()*carpanlar.length)];
   const a1 = [2,3,4,5,6][Math.floor(Math.random()*5)];
   const b1 = [6,8,10,12,15,20][Math.floor(Math.random()*6)];
+  const gecerli = carpanlar.filter(c => t==='dogru' || b1 % c[0] === 0);
+  const cp = gecerli[Math.floor(Math.random()*gecerli.length)];
   const a2 = a1 * cp[0];
-  let b2;
-  if(t==='dogru') b2 = b1 * cp[0];
-  else b2 = b1 / cp[0];
-  // Tam sayı garantisi
-  if(!Number.isInteger(b2)){
-    const a2b = a1 * cp[1];
-    b2 = t==='dogru' ? b1 * cp[1] : b1 / cp[1];
-  }
+  const b2 = (t==='dogru') ? b1 * cp[0] : b1 / cp[0];
 
   _soruData = {soru: s.q(a1,b1,a2), cevap: b2, tur: t, sb1: s.sb1, sb2: s.sb2,
                a1, b1, a2, b2};

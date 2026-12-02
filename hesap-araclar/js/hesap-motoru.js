@@ -134,11 +134,27 @@
     if (sayi < 0) {
       if (Number.isInteger(d) && d % 2 !== 0) {
         // negatif sayının tek dereceden kökü tanımlıdır (örn. küpkök)
-        return -Math.pow(-sayi, 1 / d);
+        return -tamKuvvetDuzelt(Math.pow(-sayi, 1 / d), -sayi, d);
       }
       throw new Error('Negatif sayının çift dereceden kökü gerçek sayılarda tanımsızdır.');
     }
-    return Math.pow(sayi, 1 / d);
+    const kokDeger = tamKuvvetDuzelt(Math.pow(sayi, 1 / d), sayi, d);
+    if (!Number.isFinite(kokDeger)) {
+      throw new Error('Sonuç hesaplanamadı (aşırı büyük veya tanımsız değer).');
+    }
+    return kokDeger;
+  }
+
+  // Math.pow(125, 1/3) = 4.999999999999999 gibi sapmaları düzeltir:
+  // en yakın tam sayının d. kuvveti tam olarak sayıyı veriyorsa o tam sayıyı döndürür.
+  function tamKuvvetDuzelt(ham, sayi, d) {
+    if (Number.isInteger(d) && d > 0 && Number.isFinite(ham)) {
+      const r = Math.round(ham);
+      if (Math.pow(r, d) === sayi) {
+        return r;
+      }
+    }
+    return ham;
   }
 
   /* ---------- FAKTÖRİYEL ---------- */
@@ -182,7 +198,8 @@
   }
 
   function ekokIkili(a, b) {
-    return Math.abs(a * b) / ebobIkili(a, b);
+    // a/ebob önce bölünür: a*b ara çarpımı 2^53'ü aşıp sonucu bozmasın
+    return Math.abs(a / ebobIkili(a, b) * b);
   }
 
   function ekok(...sayilar) {
@@ -219,10 +236,18 @@
   function bolenler(n) {
     dogrulaPozitifTamsayi(n, 'Sayı');
     const sonuc = [];
-    for (let i = 1; i <= n; i++) {
+    // √n'ye kadar tara, çiftleri birlikte topla (10^12 için ~10^6 adım)
+    const buyuk = [];
+    for (let i = 1; i * i <= n; i++) {
       if (n % i === 0) {
         sonuc.push(i);
+        if (i * i !== n) {
+          buyuk.push(n / i);
+        }
       }
+    }
+    for (let j = buyuk.length - 1; j >= 0; j--) {
+      sonuc.push(buyuk[j]);
     }
     return sonuc;
   }
@@ -270,6 +295,55 @@
     return faktoriyel(n) / (faktoriyel(r) * faktoriyel(n - r));
   }
 
+  /* ---------- BÜYÜK SAYI YARDIMCILARI ---------- */
+
+  const UST_RAKAM = { '0': '⁰', '1': '¹', '2': '²', '3': '³', '4': '⁴', '5': '⁵', '6': '⁶', '7': '⁷', '8': '⁸', '9': '⁹', '-': '⁻' };
+
+  // 1,1240007278 × 10²¹ biçiminde Türkçe bilimsel gösterim (yaklaşık değer)
+  function bilimsel(n, basamak) {
+    if (!Number.isFinite(n)) {
+      return String(n);
+    }
+    if (n === 0) {
+      return '0';
+    }
+    const parcalar = n.toExponential(basamak === undefined ? 10 : basamak).split('e');
+    const mantis = parseFloat(parcalar[0]).toString().replace('.', ',');
+    const us = String(parseInt(parcalar[1], 10)).split('').map(function (c) { return UST_RAKAM[c]; }).join('');
+    return mantis + ' × 10' + us;
+  }
+
+  // n! değerini BigInt ile kesin hesaplar (0 ≤ n ≤ 170) ve rakam dizgisi döndürür
+  function faktoriyelTam(n) {
+    dogrulaTamsayi(n, 'Sayı');
+    if (n < 0) {
+      throw new Error('Negatif sayıların faktöriyeli tanımsızdır.');
+    }
+    if (n > 170 || typeof BigInt === 'undefined') {
+      throw new Error('Sayı çok büyük; faktöriyel hesaplanamıyor.');
+    }
+    let sonuc = BigInt(1);
+    for (let i = 2; i <= n; i++) {
+      sonuc *= BigInt(i);
+    }
+    return sonuc.toString();
+  }
+
+  // tam sayı ^ negatif olmayan tam sayı için kesin sonuç (en çok 300 basamak); aksi hâlde null
+  function usTam(taban, ussu) {
+    if (typeof BigInt === 'undefined' || !Number.isSafeInteger(taban) || !Number.isSafeInteger(ussu) || ussu < 0) {
+      return null;
+    }
+    if (taban === 0 || taban === 1 || taban === -1 || ussu <= 1) {
+      return String(Math.pow(taban, ussu));
+    }
+    const basamakTahmini = Math.abs(ussu) * Math.log10(Math.abs(taban));
+    if (basamakTahmini > 300) {
+      return null;
+    }
+    return (BigInt(taban) ** BigInt(ussu)).toString();
+  }
+
   /* ---------- DIŞA AKTARIM ---------- */
 
   const HesapMotoru = {
@@ -298,7 +372,11 @@
     oranSadelestir,
     // permütasyon / kombinasyon
     permutasyon,
-    kombinasyon
+    kombinasyon,
+    // büyük sayı gösterimi ve kesin (BigInt) sonuçlar
+    faktoriyelTam,
+    usTam,
+    bilimsel
   };
 
   global.HesapMotoru = HesapMotoru;
