@@ -42,7 +42,8 @@
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <style>
-main { max-width:920px; }
+main { max-width: 920px; }
+
 /* ── BREADCRUMB ── */
 .breadcrumb {
   font-size: 0.78rem;
@@ -68,6 +69,7 @@ main { max-width:920px; }
 [data-theme="dark"] .breadcrumb .current {
   color: var(--gold);
 }
+
 /* ── SADECE BU SAYFAYA ÖZGÜ STİLLER ── */
 
 /* Matematiksel ifadeler için özel font */
@@ -76,62 +78,200 @@ main { max-width:920px; }
   font-size: 0.97em;
 }
 
-/* Hikaye listesi */
+/* İçindekiler */
+.icindekiler {
+  max-width: 860px;
+  margin: 0 auto 2rem auto;
+  padding: 1.3rem 1.8rem;
+  background: var(--aged);
+  border: 1px solid var(--gold);
+  border-radius: 8px;
+}
+
+.icindekiler-baslik {
+  font-family: 'Playfair Display', serif;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--rust);
+  margin-bottom: 0.9rem;
+}
+
+.icindekiler-liste {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.55rem 1.5rem;
+}
+
+.icindekiler-liste a {
+  display: inline-block;
+  font-family: 'Source Serif 4', serif;
+  font-size: 0.88rem;
+  color: var(--ink);
+  text-decoration: none;
+  border-bottom: 1px dashed rgba(200, 150, 12, 0.5);
+  padding: 2px 5px;
+  margin: -2px -5px;
+  border-radius: 3px;
+  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
+}
+
+.icindekiler-liste a:hover,
+.icindekiler-liste a:focus-visible {
+  color: var(--rust);
+  border-color: var(--rust);
+  background-color: rgba(200, 150, 12, 0.14);
+}
+
+.icindekiler-liste a:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+}
+
+.icindekiler-liste .numara {
+  color: var(--sepia);
+  font-weight: 700;
+  margin-right: 0.3rem;
+}
+
+/* Hikaye listesi ve akordeon kartlar */
 .hikaye-listesi {
   max-width: 860px;
   margin: 0 auto;
-  padding: 0 1rem 3rem 1rem;
+  padding: 0 0 2.5rem 0;
   display: flex;
   flex-direction: column;
-  gap: 0;
+  gap: 12px;
 }
 
 .hikaye {
-  border-top: 1px solid var(--gold);
-  padding: 2.5rem 0;
-  animation: fadeUp 0.5s ease both;
+  border-radius: 4px;
 }
 
-.hikaye:first-of-type {
-  border-top: none;
-}
-
-.hikaye:last-of-type {
-  border-bottom: 1px solid var(--gold);
-}
-
-/* Başlık + ikon satırı */
-.hikaye-header {
+/* Tıklanabilir Başlık Kartı (html-oyunlar kategori butonları referanslı) */
+.hikaye-baslik-kart {
+  width: 100%;
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1.2rem;
+  padding: 13px 18px;
+  border: 1px solid rgba(122, 92, 30, 0.28);
+  border-left: 4px solid var(--gold);
+  border-radius: 4px;
+  background: linear-gradient(135deg, var(--cream), var(--aged));
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 1px 2px 6px var(--shadow);
+  transition: background 0.18s, border-color 0.18s, color 0.18s, box-shadow 0.18s, transform 0.18s;
+}
+
+@media (hover: hover) {
+  .hikaye-baslik-kart:hover {
+    background: linear-gradient(145deg, var(--aged), var(--cream));
+    border-color: rgba(155, 53, 16, 0.45);
+    border-left-color: var(--gold);
+    box-shadow: 2px 5px 12px var(--shadow);
+    transform: translateY(-1px);
+  }
+}
+
+.hikaye-baslik-kart:focus-visible {
+  outline: 2px solid var(--rust);
+  outline-offset: 2px;
+}
+
+[data-theme="dark"] .hikaye-baslik-kart:focus-visible {
+  outline-color: var(--gold);
+}
+
+/* Açık mod: Seçili / Açık Kart Durumu */
+.hikaye-baslik-kart[aria-expanded="true"],
+.hikaye-baslik-kart[aria-expanded="true"]:hover {
+  background: var(--rust);
+  color: var(--cream);
+  border-color: var(--gold);
+  border-left: 4px solid var(--gold);
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 4px 12px var(--shadow);
+  transform: none;
+}
+
+/* Koyu mod: Kapalı Kart Durumu */
+[data-theme="dark"] .hikaye-baslik-kart {
+  background: linear-gradient(135deg, #5a4519, #43330f);
+  border-color: rgba(200, 150, 12, 0.6);
+  border-left: 4px solid var(--gold);
+  color: var(--ink);
+}
+
+@media (hover: hover) {
+  [data-theme="dark"] .hikaye-baslik-kart:hover {
+    background: linear-gradient(135deg, #6a5220, #4d3b12);
+    border-color: var(--gold);
+    border-left-color: var(--gold);
+  }
+}
+
+/* Koyu mod: Seçili / Açık Kart Durumu */
+[data-theme="dark"] .hikaye-baslik-kart[aria-expanded="true"],
+[data-theme="dark"] .hikaye-baslik-kart[aria-expanded="true"]:hover {
+  background: #7d321b;
+  color: #fff2dc;
+  border-color: #c8960c;
+  border-left: 4px solid #c8960c;
+  box-shadow: 0 4px 12px var(--shadow);
 }
 
 .hikaye-ikon {
   flex-shrink: 0;
   width: 48px;
   height: 48px;
-  margin-top: 4px;
+  transition: transform 0.18s;
+}
+
+@media (hover: hover) {
+  .hikaye-baslik-kart:hover .hikaye-ikon {
+    transform: scale(1.04);
+  }
 }
 
 .hikaye-header-text {
   flex: 1;
+  min-width: 0;
 }
 
 .hikaye-numara {
+  display: block;
   font-family: 'Source Serif 4', serif;
-  font-size: 0.75rem;
+  font-size: 0.74rem;
   font-weight: 700;
   letter-spacing: 0.18em;
   color: var(--rust);
   text-transform: uppercase;
-  margin-bottom: 0.3rem;
+  margin-bottom: 0.25rem;
+}
+
+[data-theme="dark"] .hikaye-numara {
+  color: var(--gold);
+}
+
+.hikaye-baslik-kart[aria-expanded="true"] .hikaye-numara {
+  color: var(--gold);
+}
+
+[data-theme="dark"] .hikaye-baslik-kart[aria-expanded="true"] .hikaye-numara {
+  color: #f7d070;
 }
 
 .hikaye h2 {
   font-family: 'Source Serif 4', serif;
-  font-size: 1.35rem;
+  font-size: 1.25rem;
   font-weight: 700;
   color: var(--ink);
   margin: 0;
@@ -141,6 +281,63 @@ main { max-width:920px; }
 .hikaye h2 em {
   color: var(--rust);
   font-style: italic;
+}
+
+[data-theme="dark"] .hikaye h2 em {
+  color: var(--gold);
+}
+
+.hikaye-baslik-kart[aria-expanded="true"] h2,
+.hikaye-baslik-kart[aria-expanded="true"] h2 em {
+  color: var(--cream);
+}
+
+[data-theme="dark"] .hikaye-baslik-kart[aria-expanded="true"] h2,
+[data-theme="dark"] .hikaye-baslik-kart[aria-expanded="true"] h2 em {
+  color: #fff2dc;
+}
+
+.hikaye-chevron {
+  flex: 0 0 auto;
+  font-size: 1.35rem;
+  line-height: 1;
+  color: var(--rust);
+  transition: transform 0.2s ease, color 0.18s ease;
+}
+
+[data-theme="dark"] .hikaye-chevron {
+  color: var(--gold);
+}
+
+.hikaye-baslik-kart[aria-expanded="true"] .hikaye-chevron {
+  transform: rotate(180deg);
+  color: var(--cream);
+}
+
+[data-theme="dark"] .hikaye-baslik-kart[aria-expanded="true"] .hikaye-chevron {
+  color: #fff2dc;
+}
+
+/* Açılır Hikaye Gövdesi */
+.hikaye-icerik {
+  padding: 1.8rem 1.8rem 1.6rem 1.8rem;
+  background: var(--cream);
+  border: 1px solid rgba(122, 92, 30, 0.28);
+  border-top: none;
+  border-left: 4px solid var(--gold);
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 4px 14px var(--shadow);
+  animation: fadeUp 0.28s ease both;
+}
+
+[data-theme="dark"] .hikaye-icerik {
+  border-color: rgba(200, 150, 12, 0.5);
+  border-top: none;
+  border-left: 4px solid var(--gold);
+}
+
+.hikaye-icerik[hidden] {
+  display: none !important;
 }
 
 .hikaye p {
@@ -181,6 +378,9 @@ main { max-width:920px; }
 }
 @media (max-width: 640px) {
   .hikaye-banner-frame { aspect-ratio: 3.8 / 1; }
+  .hikaye-baslik-kart { padding: 11px 13px; gap: 0.75rem; }
+  .hikaye h2 { font-size: 1.08rem; }
+  .hikaye-icerik { padding: 1.3rem 1.15rem 1.2rem 1.15rem; }
 }
 
 /* ── LIGHTBOX (hikaye görselleri) ── */
@@ -313,66 +513,6 @@ main { max-width:920px; }
   font-style: italic;
 }
 
-/* İçindekiler */
-.icindekiler {
-  max-width: 860px;
-  margin: 0 auto 2.5rem auto;
-  padding: 1.3rem 1.8rem;
-  background: var(--aged);
-  border: 1px solid var(--gold);
-  border-radius: 8px;
-}
-
-.icindekiler-baslik {
-  font-family: 'Playfair Display', serif;
-  font-size: 0.75rem;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--rust);
-  margin-bottom: 0.9rem;
-}
-
-.icindekiler-liste {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  gap: 0.55rem 1.5rem;
-}
-
-.icindekiler-liste a {
-  display: inline-block;
-  font-family: 'Source Serif 4', serif;
-  font-size: 0.88rem;
-  color: var(--ink);
-  text-decoration: none;
-  border-bottom: 1px dashed rgba(200, 150, 12, 0.5);
-  padding: 2px 5px;
-  margin: -2px -5px;
-  border-radius: 3px;
-  transition: color 0.2s, border-color 0.2s, background-color 0.2s;
-}
-
-.icindekiler-liste a:hover,
-.icindekiler-liste a:focus-visible {
-  color: var(--rust);
-  border-color: var(--rust);
-  background-color: rgba(200, 150, 12, 0.14);
-}
-
-.icindekiler-liste a:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: 2px;
-}
-
-.icindekiler-liste .numara {
-  color: var(--sepia);
-  font-weight: 700;
-  margin-right: 0.3rem;
-}
-
 /* Hikayeler arası gezinme */
 .hikaye-gezinme {
   display: flex;
@@ -415,6 +555,14 @@ main { max-width:920px; }
   font-size: 0.88rem;
   color: var(--muted);
   font-style: italic;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto !important; }
+  .hikaye-baslik-kart, .hikaye-ikon, .hikaye-chevron, .hikaye-icerik {
+    transition: none;
+    animation: none;
+  }
 }
 </style>
 </head>
@@ -464,253 +612,247 @@ main { max-width:920px; }
       <li><a href="#hikaye-14"><span class="numara">14.</span> Dünyanın Çevresi</a></li>
     </ul>
   </div>
+
   <div class="hikaye-listesi">
 
     <!-- HİKAYE 1 -->
     <article class="hikaye" id="hikaye-1">
-      <div class="hikaye-header">
-        <!-- İkon: Taksi + 1729 etiketi -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-1">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Taksi gövdesi -->
           <path d="M6,30 L8,22 Q9,19 13,19 L35,19 Q39,19 40,22 L42,30 Z" fill="none" stroke="#c8960c" stroke-width="1.5"/>
           <rect x="6" y="30" width="36" height="6" rx="1" fill="none" stroke="#c8960c" stroke-width="1.5"/>
-          <!-- Pencereler -->
           <line x1="18" y1="19" x2="18" y2="26" stroke="#c8960c" stroke-width="1" stroke-opacity="0.6"/>
           <line x1="30" y1="19" x2="30" y2="26" stroke="#c8960c" stroke-width="1" stroke-opacity="0.6"/>
-          <!-- Tekerlekler -->
           <circle cx="14" cy="37" r="3" fill="#12100e" stroke="#c8960c" stroke-width="1.4"/>
           <circle cx="34" cy="37" r="3" fill="#12100e" stroke="#c8960c" stroke-width="1.4"/>
-          <!-- Tepe ışığı -->
           <rect x="20" y="14" width="8" height="4" rx="1" fill="#9b3510"/>
-          <!-- 1729 etiketi -->
           <text x="24" y="29" font-size="6.5" fill="#9b3510" font-family="Georgia,serif" text-anchor="middle" font-weight="bold">1729</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 1</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 1</span>
           <h2>Ramanujan'ın Taksi Sayısı: <em>1729'un Gizli Zarafeti</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-1" hidden>
+        <p>İngiliz matematikçi G.H. Hardy, hasta yatağındaki Hintli dâhi Srinivasa Ramanujan'ı ziyarete giderken bindiği taksinin plaka numarasını fark eder: 1729. Odaya girdiğinde bunu sohbet konusu yapar: "Bindiğim taksinin numarası oldukça sıradandı, 1729. Umarım kötüye işaret değildir" der.</p>
+        <p>Ramanujan hiç düşünmeden karşılık verir: <strong>"Hayır Hardy, çok ilginç bir sayı! 1729, iki küpün toplamı olarak iki farklı şekilde yazılabilen en küçük sayıdır: <span class="math">1<sup>3</sup>+12<sup>3</sup> = 9<sup>3</sup>+10<sup>3</sup></span>."</strong> Bu anlık gözlem, Ramanujan'ın sayılarla kurduğu olağanüstü sezgisel ilişkinin en ünlü örneği hâline geldi; bugün bu tür sayılara "taksi sayıları" (taxicab numbers) denir.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh01.webp">
+          <img src="mhres/mh01b.webp" alt="Ramanujan'ın Taksi Sayısı: 1729'un Gizli Zarafeti illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>İngiliz matematikçi G.H. Hardy, hasta yatağındaki Hintli dâhi Srinivasa Ramanujan'ı ziyarete giderken bindiği taksinin plaka numarasını fark eder: 1729. Odaya girdiğinde bunu sohbet konusu yapar: "Bindiğim taksinin numarası oldukça sıradandı, 1729. Umarım kötüye işaret değildir" der.</p>
-      <p>Ramanujan hiç düşünmeden karşılık verir: <strong>"Hayır Hardy, çok ilginç bir sayı! 1729, iki küpün toplamı olarak iki farklı şekilde yazılabilen en küçük sayıdır: <span class="math">1<sup>3</sup>+12<sup>3</sup> = 9<sup>3</sup>+10<sup>3</sup></span>."</strong> Bu anlık gözlem, Ramanujan'ın sayılarla kurduğu olağanüstü sezgisel ilişkinin en ünlü örneği hâline geldi; bugün bu tür sayılara "taksi sayıları" (taxicab numbers) denir.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh01.webp">
-        <img src="mhres/mh01b.webp" alt="Ramanujan'ın Taksi Sayısı: 1729'un Gizli Zarafeti illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">1729, iki küpün toplamı olarak iki farklı şekilde yazılabilen en küçük sayı. Peki üç farklı şekilde yazılabilen bir "taksi sayısı" var mıdır?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Evet, vardır.</strong> İkinci taksi sayısı olarak bilinen 87.539.319, iki küpün toplamı olarak <em>üç</em> farklı şekilde yazılabilir. Ramanujan'ın "her pozitif tam sayı benim kişisel dostumdur" sözü, bu tür örüntüleri neredeyse anında görebilme yeteneğini özetler.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">1729, iki küpün toplamı olarak iki farklı şekilde yazılabilen en küçük sayı. Peki üç farklı şekilde yazılabilen bir "taksi sayısı" var mıdır?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Evet, vardır.</strong> İkinci taksi sayısı olarak bilinen 87.539.319, iki küpün toplamı olarak <em>üç</em> farklı şekilde yazılabilir. Ramanujan'ın "her pozitif tam sayı benim kişisel dostumdur" sözü, bu tür örüntüleri neredeyse anında görebilme yeteneğini özetler.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <span></span>
-        <a href="#hikaye-2" class="sonraki">Sonraki: Hilbert'in Sonsuz Oteli &rarr;</a>
+        <div class="hikaye-gezinme">
+          <span></span>
+          <a href="#hikaye-2" class="sonraki">Sonraki: Hilbert'in Sonsuz Oteli &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 2 -->
     <article class="hikaye" id="hikaye-2">
-      <div class="hikaye-header">
-        <!-- İkon: Sonsuz odalı otel -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-2">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Otel gövdesi -->
           <rect x="8" y="10" width="26" height="30" fill="none" stroke="#c8960c" stroke-width="1.5"/>
-          <!-- Kat çizgileri -->
           <line x1="8" y1="17" x2="34" y2="17" stroke="#c8960c" stroke-width="1" stroke-opacity="0.5"/>
           <line x1="8" y1="24" x2="34" y2="24" stroke="#c8960c" stroke-width="1" stroke-opacity="0.5"/>
           <line x1="8" y1="31" x2="34" y2="31" stroke="#c8960c" stroke-width="1" stroke-opacity="0.5"/>
-          <!-- Oda pencereleri -->
           <rect x="11" y="12" width="4" height="4" fill="#c8960c" fill-opacity="0.6"/>
           <rect x="19" y="12" width="4" height="4" fill="#c8960c" fill-opacity="0.6"/>
           <rect x="27" y="12" width="4" height="4" fill="#c8960c" fill-opacity="0.6"/>
           <rect x="11" y="19" width="4" height="4" fill="#c8960c" fill-opacity="0.6"/>
           <rect x="19" y="19" width="4" height="4" fill="#c8960c" fill-opacity="0.6"/>
           <rect x="27" y="19" width="4" height="4" fill="#c8960c" fill-opacity="0.6"/>
-          <!-- Sonsuzluk oku -->
           <path d="M36,25 L44,25 M41,22 L44,25 L41,28" fill="none" stroke="#9b3510" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
           <text x="39" y="35" font-size="8" fill="#9b3510" font-family="Georgia,serif" text-anchor="middle">∞</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 2</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 2</span>
           <h2>Hilbert'in Sonsuz Oteli: <em>Doluyken Yer Açabilen Bir Otel</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-2" hidden>
+        <p>Alman matematikçi David Hilbert, sonsuzluk kavramını anlatmak için hayali bir otel tasarlar: Sonsuz sayıda odası olan bir otel. Otel tamamen doludur — her odada bir misafir vardır. Tam bu sırada yeni bir misafir gelir ve oda ister. Sıradan bir otelde bu imkânsızdır; ama Hilbert'in otelinde resepsiyonist kolayca çözer: 1. odadaki misafirden 2. odaya, 2. odadakinden 3. odaya geçmesini ister — bu sonsuza kadar böyle sürer. Sonuçta 1. oda boşalır ve yeni misafir rahatça yerleşir.</p>
+        <p>İşin asıl şaşırtıcı yanı, bu otele sonsuz sayıda yeni misafir birden gelse bile yer açılabilmesidir: Her misafirden, bulunduğu oda numarasının iki katına taşınmasını istemek yeterlidir (1→2, 2→4, 3→6...). Bu şekilde tüm tek numaralı odalar boşalır ve sonsuz sayıda yeni misafiri ağırlayabilir. Hilbert'in Oteli, "sonsuz" kavramının alışılmış sayma mantığından tamamen farklı işlediğini gösteren, matematik tarihinin en ünlü düşünce deneylerinden biridir.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh02.webp">
+          <img src="mhres/mh02b.webp" alt="Hilbert'in Sonsuz Oteli: Doluyken Yer Açabilen Bir Otel illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Alman matematikçi David Hilbert, sonsuzluk kavramını anlatmak için hayali bir otel tasarlar: Sonsuz sayıda odası olan bir otel. Otel tamamen doludur — her odada bir misafir vardır. Tam bu sırada yeni bir misafir gelir ve oda ister. Sıradan bir otelde bu imkânsızdır; ama Hilbert'in otelinde resepsiyonist kolayca çözer: 1. odadaki misafirden 2. odaya, 2. odadakinden 3. odaya geçmesini ister — bu sonsuza kadar böyle sürer. Sonuçta 1. oda boşalır ve yeni misafir rahatça yerleşir.</p>
-      <p>İşin asıl şaşırtıcı yanı, bu otele sonsuz sayıda yeni misafir birden gelse bile yer açılabilmesidir: Her misafirden, bulunduğu oda numarasının iki katına taşınmasını istemek yeterlidir (1→2, 2→4, 3→6...). Bu şekilde tüm tek numaralı odalar boşalır ve sonsuz sayıda yeni misafiri ağırlayabilir. Hilbert'in Oteli, "sonsuz" kavramının alışılmış sayma mantığından tamamen farklı işlediğini gösteren, matematik tarihinin en ünlü düşünce deneylerinden biridir.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh02.webp">
-        <img src="mhres/mh02b.webp" alt="Hilbert'in Sonsuz Oteli: Doluyken Yer Açabilen Bir Otel illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Peki ya otele sonsuz sayıda otobüs gelseydi ve her otobüste de sonsuz sayıda yolcu olsaydı? Otel yine de hepsine yer açabilir miydi?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Evet, açabilirdi.</strong> Her yolcuya, hangi otobüste ve o otobüste kaçıncı sırada olduğuna bağlı benzersiz bir asal sayı kuvveti kombinasyonuyla (örneğin n. otobüsün m. yolcusuna 2<sup>n</sup>×3<sup>m</sup> gibi) bir oda numarası atanabilir. "Sonsuzun sonsuz katı" da matematiksel olarak yine <em>sayılabilir sonsuzluk</em> kategorisindedir — Georg Cantor'un küme teorisinin temel sonuçlarından biridir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Peki ya otele sonsuz sayıda otobüs gelseydi ve her otobüste de sonsuz sayıda yolcu olsaydı? Otel yine de hepsine yer açabilir miydi?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Evet, açabilirdi.</strong> Her yolcuya, hangi otobüste ve o otobüste kaçıncı sırada olduğuna bağlı benzersiz bir asal sayı kuvveti kombinasyonuyla (örneğin n. otobüsün m. yolcusuna 2<sup>n</sup>×3<sup>m</sup> gibi) bir oda numarası atanabilir. "Sonsuzun sonsuz katı" da matematiksel olarak yine <em>sayılabilir sonsuzluk</em> kategorisindedir — Georg Cantor'un küme teorisinin temel sonuçlarından biridir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-1" class="onceki">&larr; Önceki: Ramanujan'ın Taksi Sayısı</a>
-        <a href="#hikaye-3" class="sonraki">Sonraki: Doğum Günü Paradoksu &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-1" class="onceki">&larr; Önceki: Ramanujan'ın Taksi Sayısı</a>
+          <a href="#hikaye-3" class="sonraki">Sonraki: Doğum Günü Paradoksu &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 3 -->
     <article class="hikaye" id="hikaye-3">
-      <div class="hikaye-header">
-        <!-- İkon: Doğum günü pastası + eşleşen mumlar -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-3">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Pasta gövdesi -->
           <rect x="10" y="26" width="28" height="12" rx="1" fill="none" stroke="#c8960c" stroke-width="1.5"/>
           <line x1="10" y1="32" x2="38" y2="32" stroke="#c8960c" stroke-width="1" stroke-opacity="0.5"/>
-          <!-- Üst katman -->
           <rect x="14" y="20" width="20" height="6" rx="1" fill="none" stroke="#c8960c" stroke-width="1.5"/>
-          <!-- Mumlar -->
           <line x1="18" y1="20" x2="18" y2="14" stroke="#c8960c" stroke-width="1.3"/>
           <line x1="24" y1="20" x2="24" y2="12" stroke="#c8960c" stroke-width="1.3"/>
           <line x1="30" y1="20" x2="30" y2="14" stroke="#c8960c" stroke-width="1.3"/>
           <circle cx="18" cy="12" r="1.5" fill="#9b3510"/>
           <circle cx="24" cy="10" r="1.5" fill="#9b3510"/>
           <circle cx="30" cy="12" r="1.5" fill="#9b3510"/>
-          <!-- Eşleşen iki mumun vurgusu -->
           <circle cx="18" cy="12" r="3.5" fill="none" stroke="#9b3510" stroke-width="0.8" stroke-dasharray="1.5,1.5"/>
           <circle cx="30" cy="12" r="3.5" fill="none" stroke="#9b3510" stroke-width="0.8" stroke-dasharray="1.5,1.5"/>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 3</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 3</span>
           <h2>Doğum Günü Paradoksu: <em>Sezgimizin Yanıldığı An</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-3" hidden>
+        <p>23 öğrencinin bulunduğu bir sınıfa girip şu iddiada bulunsanız kaç kişi size inanır?<br>"Bu sınıfta en az iki öğrencinin doğum gününün aynı gün olma olasılığı %50'yi geçer."<br>Çoğu insan bu olasılığın çok daha düşük, belki %10 civarında olması gerektiğini düşünecektir — çünkü bir yılda 365 gün vardır ve 23 kişi bu sayıya oranla çok az görünür.</p>
+        <p>Ancak burada gözden kaçan nokta, soru "Sınıfta, seninle aynı gün doğan biri olup olmadığı" değil, "Sınıftaki <em>herhangi iki kişinin</em> doğum tarihinde bir çakışma olup olmadığı"dır.<br>Şimdi işin püf noktası şudur: En az bir çakışma olma olasılığını hesaplamayla uğraşmak yerine, bunun tersini yani hiç çakışma olmama olasılığını hesaplamak daha kolaydır; <span class="math">365/365 × 364/365 × 363/365 × ... × 343/365</span> şeklinde art arda çarptığımızda, hiç çakışma olmama olasılığını yaklaşık 0,493 buluruz.<br>Buna göre, en az bir çakışma olma olasılığı yaklaşık 0,507 yani <strong>%50,7</strong>'dir.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh03.webp">
+          <img src="mhres/mh03b.webp" alt="Doğum Günü Paradoksu: Sezgimizin Yanıldığı An illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>23 öğrencinin bulunduğu bir sınıfa girip şu iddiada bulunsanız kaç kişi size inanır?<br>"Bu sınıfta en az iki öğrencinin doğum gününün aynı gün olma olasılığı %50'yi geçer."<br>Çoğu insan bu olasılığın çok daha düşük, belki %10 civarında olması gerektiğini düşünecektir — çünkü bir yılda 365 gün vardır ve 23 kişi bu sayıya oranla çok az görünür.</p>
-      <p>Ancak burada gözden kaçan nokta, soru "Sınıfta, seninle aynı gün doğan biri olup olmadığı" değil, "Sınıftaki <em>herhangi iki kişinin</em> doğum tarihinde bir çakışma olup olmadığı"dır.<br>Şimdi işin püf noktası şudur: En az bir çakışma olma olasılığını hesaplamayla uğraşmak yerine, bunun tersini yani hiç çakışma olmama olasılığını hesaplamak daha kolaydır; <span class="math">365/365 × 364/365 × 363/365 × ... × 343/365</span> şeklinde art arda çarptığımızda, hiç çakışma olmama olasılığını yaklaşık 0,493 buluruz.<br>Buna göre, en az bir çakışma olma olasılığı yaklaşık 0,507 yani <strong>%50,7</strong>'dir.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh03.webp">
-        <img src="mhres/mh03b.webp" alt="Doğum Günü Paradoksu: Sezgimizin Yanıldığı An illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Sınıf 23 değil de 70 kişilik olsaydı, en az iki kişinin doğum gününün aynı olma ihtimali yaklaşık kaç olurdu?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Yaklaşık %99,9!</strong> İkili karşılaştırma sayısı kişi sayısıyla orantılı değil, karesiyle orantılı biçimde artar (70 kişide 2.415 ikili karşılaştırma vardır). Bu yüzden ihtimal çok hızlı bir şekilde neredeyse kesinliğe yaklaşır. Doğum günü paradoksu, günlük hayatta "ikili olasılıkların" ne kadar hızlı büyüdüğünü kavramamızın zorluğunu gösteren klasik bir örnektir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Sınıf 23 değil de 70 kişilik olsaydı, en az iki kişinin doğum gününün aynı olma ihtimali yaklaşık kaç olurdu?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Yaklaşık %99,9!</strong> İkili karşılaştırma sayısı kişi sayısıyla orantılı değil, karesiyle orantılı biçimde artar (70 kişide 2.415 ikili karşılaştırma vardır). Bu yüzden ihtimal çok hızlı bir şekilde neredeyse kesinliğe yaklaşır. Doğum günü paradoksu, günlük hayatta "ikili olasılıkların" ne kadar hızlı büyüdüğünü kavramamızın zorluğunu gösteren klasik bir örnektir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-2" class="onceki">&larr; Önceki: Hilbert'in Sonsuz Oteli</a>
-        <a href="#hikaye-4" class="sonraki">Sonraki: 17 Yıllık Ağustos Böcekleri &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-2" class="onceki">&larr; Önceki: Hilbert'in Sonsuz Oteli</a>
+          <a href="#hikaye-4" class="sonraki">Sonraki: 17 Yıllık Ağustos Böcekleri &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 4 -->
     <article class="hikaye" id="hikaye-4">
-      <div class="hikaye-header">
-        <!-- İkon: Ağustos böceği + 17 etiketi -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-4">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Böcek gövdesi -->
           <ellipse cx="24" cy="24" rx="6" ry="11" fill="none" stroke="#c8960c" stroke-width="1.5"/>
-          <!-- Kanatlar -->
           <path d="M18,18 Q6,20 8,32 Q16,30 18,24" fill="#c8960c" fill-opacity="0.15" stroke="#c8960c" stroke-width="1.2"/>
           <path d="M30,18 Q42,20 40,32 Q32,30 30,24" fill="#c8960c" fill-opacity="0.15" stroke="#c8960c" stroke-width="1.2"/>
-          <!-- Gözler -->
           <circle cx="21" cy="15" r="1.3" fill="#9b3510"/>
           <circle cx="27" cy="15" r="1.3" fill="#9b3510"/>
-          <!-- 17 etiketi -->
           <text x="24" y="41" font-size="8" fill="#9b3510" font-family="Georgia,serif" text-anchor="middle" font-weight="bold">17</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 4</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 4</span>
           <h2>17 Yıllık Ağustos Böcekleri: <em>Doğanın Asal Sayı Stratejisi</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-4" hidden>
+        <p>Kuzey Amerika'da yaşayan bazı ağustos böceği türleri (Magicicada), ömürlerinin neredeyse tamamını toprak altında larva hâlinde geçirir ve yalnızca 13 veya 17 yılda bir, hep birlikte, milyonlarca birey hâlinde yüzeye çıkıp üremek için birkaç haftalığına ortaya çıkar. İlginç olan şu: hem 13 hem de 17 <strong>asal sayılardır</strong> — tesadüf olabilir mi?</p>
+        <p>Biyologların en çok kabul gören açıklamasına göre, asal döngü yırtıcılara karşı bir koruma stratejisidir. Eğer ağustos böceği 12 yılda bir çıksaydı, 2, 3, 4 veya 6 yıllık döngüsü olan bir yırtıcı neredeyse her çıkışta onunla karşılaşırdı. Ama döngü 17 gibi asal olduğunda, örneğin 4 yıllık bir döngüye sahip bir yırtıcıyla ortak çıkış yılı ancak <span class="math">4×17=68</span> yılda bir gerçekleşir. Asal sayı döngüsü, yırtıcıların ağustos böceğinin çıkış yılını "senkronize edebilmesini" matematiksel olarak neredeyse imkânsız hâle getirir.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh04.webp">
+          <img src="mhres/mh04b.webp" alt="17 Yıllık Ağustos Böcekleri: Doğanın Asal Sayı Stratejisi illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Kuzey Amerika'da yaşayan bazı ağustos böceği türleri (Magicicada), ömürlerinin neredeyse tamamını toprak altında larva hâlinde geçirir ve yalnızca 13 veya 17 yılda bir, hep birlikte, milyonlarca birey hâlinde yüzeye çıkıp üremek için birkaç haftalığına ortaya çıkar. İlginç olan şu: hem 13 hem de 17 <strong>asal sayılardır</strong> — tesadüf olabilir mi?</p>
-      <p>Biyologların en çok kabul gören açıklamasına göre, asal döngü yırtıcılara karşı bir koruma stratejisidir. Eğer ağustos böceği 12 yılda bir çıksaydı, 2, 3, 4 veya 6 yıllık döngüsü olan bir yırtıcı neredeyse her çıkışta onunla karşılaşırdı. Ama döngü 17 gibi asal olduğunda, örneğin 4 yıllık bir döngüye sahip bir yırtıcıyla ortak çıkış yılı ancak <span class="math">4×17=68</span> yılda bir gerçekleşir. Asal sayı döngüsü, yırtıcıların ağustos böceğinin çıkış yılını "senkronize edebilmesini" matematiksel olarak neredeyse imkânsız hâle getirir.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh04.webp">
-        <img src="mhres/mh04b.webp" alt="17 Yıllık Ağustos Böcekleri: Doğanın Asal Sayı Stratejisi illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Ağustos böcekleri 17 yerine 15 yılda bir çıksaydı (asal olmayan bir sayı), 3 yıllık döngüsü olan bir yırtıcıyla ne sıklıkta karşılaşırlardı?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Her çıkışlarında!</strong> 15, 3'ün bir katı olduğu için en küçük ortak kat <span class="math">(EKOK)</span> yine 15'tir — yani böceklerin her çıkış yılı, yırtıcının döngüsüyle çakışır. Bu da asal olmayan bir döngünün neden dezavantajlı olduğunu somut biçimde gösterir; 17'nin asallığı, çakışmayı olabildiğince seyrekleştirir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Ağustos böcekleri 17 yerine 15 yılda bir çıksaydı (asal olmayan bir sayı), 3 yıllık döngüsü olan bir yırtıcıyla ne sıklıkta karşılaşırlardı?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Her çıkışlarında!</strong> 15, 3'ün bir katı olduğu için en küçük ortak kat <span class="math">(EKOK)</span> yine 15'tir — yani böceklerin her çıkış yılı, yırtıcının döngüsüyle çakışır. Bu da asal olmayan bir döngünün neden dezavantajlı olduğunu somut biçimde gösterir; 17'nin asallığı, çakışmayı olabildiğince seyrekleştirir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-3" class="onceki">&larr; Önceki: Doğum Günü Paradoksu</a>
-        <a href="#hikaye-5" class="sonraki">Sonraki: Satranç Tahtası ve Buğday Tanesi &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-3" class="onceki">&larr; Önceki: Doğum Günü Paradoksu</a>
+          <a href="#hikaye-5" class="sonraki">Sonraki: Satranç Tahtası ve Buğday Tanesi &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 5 -->
     <article class="hikaye" id="hikaye-5">
-      <div class="hikaye-header">
-        <!-- İkon: Satranç tahtası karesi + katlanma oku -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-5">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- 2x2 satranç deseni -->
           <rect x="6"  y="6"  width="8" height="8" fill="#c8960c" fill-opacity="0.9"/>
           <rect x="14" y="6"  width="8" height="8" fill="#c8960c" fill-opacity="0.25"/>
           <rect x="6"  y="14" width="8" height="8" fill="#c8960c" fill-opacity="0.25"/>
           <rect x="14" y="14" width="8" height="8" fill="#c8960c" fill-opacity="0.9"/>
-          <!-- Buğday taneleri (noktalar) -->
           <circle cx="28" cy="10" r="1.5" fill="#c8960c"/>
           <circle cx="34" cy="10" r="1.5" fill="#c8960c"/>
           <circle cx="28" cy="16" r="1.5" fill="#c8960c"/>
           <circle cx="34" cy="16" r="1.5" fill="#c8960c"/>
           <circle cx="40" cy="10" r="1.5" fill="#c8960c"/>
           <circle cx="40" cy="16" r="1.5" fill="#c8960c"/>
-          <!-- Üstel artış eğrisi -->
           <polyline points="6,42 12,40 18,37 24,32 30,25 36,16 42,6" fill="none" stroke="#9b3510" stroke-width="1.8" stroke-linecap="round"/>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 5</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 5</span>
           <h2>Satranç Tahtası ve Buğday Tanesi: <em>Üstel Artışın Görünmez Gücü</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-5" hidden>
+        <p>Satrancın icadına dair anlatılan şu efsane, sayıların ne kadar hızlı devleşebileceğini gösterir.<br>Hint Kralı, ilk kez gördüğü satranç adlı oyunu çok beğenince mucitten bir dilekte bulunmasını ister. Mucit mütevazı görünerek şöyle der: "Sizden sadece biraz buğday isterim. Satranç tahtasının ilk karesine 1 tane, ikinciye 2, üçüncüye 4, dördüncüye 8 tane… Yani her kareye bir öncekinin iki katı kadar buğday koyun yeter."</p>
+        <p>Kral, bu isteği küçümser ve gerekli emirleri verir adamlarına. Ancak vezirler hesaplamayı bitirdiğinde gerçek ortaya çıkar; 64. kareye gelindiğinde buğday miktarı yaklaşık <strong>18,5 kentilyon (18.446.744.073.709.551.615)</strong> taneye ulaşmıştır. Bu miktar, günümüzde dünyadaki yıllık toplam buğday üretiminin yaklaşık 1.000 katına denk gelmektedir.<br>Matematik bize der ki: Basit bir katlama (üs alma) işlemi, çok geçmeden hayal gücümüzü aşar.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh05.webp">
+          <img src="mhres/mh05b.webp" alt="Satranç Tahtası ve Buğday Tanesi: Üstel Artışın Görünmez Gücü illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Satrancın icadına dair anlatılan şu efsane, sayıların ne kadar hızlı devleşebileceğini gösterir.<br>Hint Kralı, ilk kez gördüğü satranç adlı oyunu çok beğenince mucitten bir dilekte bulunmasını ister. Mucit mütevazı görünerek şöyle der: "Sizden sadece biraz buğday isterim. Satranç tahtasının ilk karesine 1 tane, ikinciye 2, üçüncüye 4, dördüncüye 8 tane… Yani her kareye bir öncekinin iki katı kadar buğday koyun yeter."</p>
-      <p>Kral, bu isteği küçümser ve gerekli emirleri verir adamlarına. Ancak vezirler hesaplamayı bitirdiğinde gerçek ortaya çıkar; 64. kareye gelindiğinde buğday miktarı yaklaşık <strong>18,5 kentilyon (18.446.744.073.709.551.615)</strong> taneye ulaşmıştır. Bu miktar, günümüzde dünyadaki yıllık toplam buğday üretiminin yaklaşık 1.000 katına denk gelmektedir.<br>Matematik bize der ki: Basit bir katlama (üs alma) işlemi, çok geçmeden hayal gücümüzü aşar.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh05.webp">
-        <img src="mhres/mh05b.webp" alt="Satranç Tahtası ve Buğday Tanesi: Üstel Artışın Görünmez Gücü illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Satranç tahtasının sadece ilk 20 karesindeki buğdayları saniyede 1 tane sayacak olsaydınız, sayma işlemini bitirmeniz yaklaşık ne kadar sürerdi?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Yaklaşık 12 gün!</strong> İlk 20 karenin toplamı <span class="math">2<sup>20</sup> − 1 = 1.048.575</span> tanedir. Saniyede 1 tane sayarsanız bu yaklaşık 12 güne karşılık gelir. 30. kareye ulaştığınızda ise bu süre <strong>34 yıla</strong> çıkar. Üstel artış yalnızca miktarı değil, zamanı da büker.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Satranç tahtasının sadece ilk 20 karesindeki buğdayları saniyede 1 tane sayacak olsaydınız, sayma işlemini bitirmeniz yaklaşık ne kadar sürerdi?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Yaklaşık 12 gün!</strong> İlk 20 karenin toplamı <span class="math">2<sup>20</sup> − 1 = 1.048.575</span> tanedir. Saniyede 1 tane sayarsanız bu yaklaşık 12 güne karşılık gelir. 30. kareye ulaştığınızda ise bu süre <strong>34 yıla</strong> çıkar. Üstel artış yalnızca miktarı değil, zamanı da büker.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-4" class="onceki">&larr; Önceki: 17 Yıllık Ağustos Böcekleri</a>
-        <a href="#hikaye-6" class="sonraki">Sonraki: Königsberg'in Yedi Köprüsü &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-4" class="onceki">&larr; Önceki: 17 Yıllık Ağustos Böcekleri</a>
+          <a href="#hikaye-6" class="sonraki">Sonraki: Königsberg'in Yedi Köprüsü &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 6 -->
     <article class="hikaye" id="hikaye-6">
-      <div class="hikaye-header">
-        <!-- İkon: Graf teorisi — 4 nokta + köprüler -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-6">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Kenarlar / köprüler -->
           <line x1="12" y1="24" x2="24" y2="10" stroke="#c8960c" stroke-width="1.4" stroke-opacity="0.7"/>
           <line x1="12" y1="24" x2="24" y2="38" stroke="#c8960c" stroke-width="1.4" stroke-opacity="0.7"/>
           <line x1="36" y1="24" x2="24" y2="10" stroke="#c8960c" stroke-width="1.4" stroke-opacity="0.7"/>
@@ -718,328 +860,332 @@ main { max-width:920px; }
           <path d="M12,24 Q24,18 36,24" fill="none" stroke="#9b3510" stroke-width="1.4"/>
           <path d="M12,24 Q24,30 36,24" fill="none" stroke="#9b3510" stroke-width="1.4"/>
           <line x1="24" y1="10" x2="24" y2="38" stroke="#c8960c" stroke-width="1.4" stroke-opacity="0.4" stroke-dasharray="3,2"/>
-          <!-- Düğüm noktaları -->
           <circle cx="24" cy="10" r="4" fill="#c8960c"/>
           <circle cx="12" cy="24" r="4" fill="#c8960c"/>
           <circle cx="36" cy="24" r="4" fill="#c8960c"/>
           <circle cx="24" cy="38" r="4" fill="#c8960c"/>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 6</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 6</span>
           <h2>Königsberg'in Yedi Köprüsü: <em>Bir Gezintiyle Doğan Yeni Bilim</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-6" hidden>
+        <p>1700'lü yıllarda Prusya Krallığı'nın Königsberg şehrinde yaşayan halk, bir pazar gezintisi bilmecesine takılmıştı: "Şehirdeki yedi köprünün her birinden tam olarak bir kez geçerek tüm şehri dolaşmak mümkün müdür?" Kimse bunu başaramıyordu; ama nedenini de kimse açıklayamıyordu.</p>
+        <p>Ünlü matematikçi Leonhard Euler, 1735 yılında bu soruyu çözmek için haritadaki kara parçalarını "noktalara", köprüleri ise "çizgilere" indirgedi. Bir noktaya giren her çizginin bir de çıkışı olması gerektiğini fark etti. Eğer bir noktaya bir tane köprü bağlanmışsa, o nokta ya başlangıç ya da bitiş noktası olmalıydı. Şehirde, her birine birer tane köprü bağlanmış olan 4 kara parçası vardı; oysa bir rota için en fazla iki başlangıç/bitiş noktası olabilirdi. Euler bu imkânsızlığı kanıtlayarak, bugün modern ağ yapılarını ve GPS teknolojilerini mümkün kılan <strong>Graf Teorisi</strong>'ni başlatmış oldu.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh06.webp">
+          <img src="mhres/mh06b.webp" alt="Königsberg'in Yedi Köprüsü: Bir Gezintiyle Doğan Yeni Bilim illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>1700'lü yıllarda Prusya Krallığı'nın Königsberg şehrinde yaşayan halk, bir pazar gezintisi bilmecesine takılmıştı: "Şehirdeki yedi köprünün her birinden tam olarak bir kez geçerek tüm şehri dolaşmak mümkün müdür?" Kimse bunu başaramıyordu; ama nedenini de kimse açıklayamıyordu.</p>
-      <p>Ünlü matematikçi Leonhard Euler, 1735 yılında bu soruyu çözmek için haritadaki kara parçalarını "noktalara", köprüleri ise "çizgilere" indirgedi. Bir noktaya giren her çizginin bir de çıkışı olması gerektiğini fark etti. Eğer bir noktaya bir tane köprü bağlanmışsa, o nokta ya başlangıç ya da bitiş noktası olmalıydı. Şehirde, her birine birer tane köprü bağlanmış olan 4 kara parçası vardı; oysa bir rota için en fazla iki başlangıç/bitiş noktası olabilirdi. Euler bu imkânsızlığı kanıtlayarak, bugün modern ağ yapılarını ve GPS teknolojilerini mümkün kılan <strong>Graf Teorisi</strong>'ni başlatmış oldu.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh06.webp">
-        <img src="mhres/mh06b.webp" alt="Königsberg'in Yedi Köprüsü: Bir Gezintiyle Doğan Yeni Bilim illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Königsberg şehrine 8. bir köprü eklenseydi, tüm köprülerden sadece bir kez geçerek şehri gezmek mümkün olur muydu?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Euler'in kuralına göre evet!</strong> Eğer yeni köprü, tek sayıda köprüye sahip olan iki kara parçasını birbirine bağlasaydı, "tek sayılı nokta" sayısı ikiye inerdi. Euler, bir rotanın mümkün olabilmesi için tek sayılı noktanın en fazla iki adet olması gerektiğini kanıtlamıştır — bu koşul sağlandığında şehri baştan sona dolaşmak mümkün hale gelir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Königsberg şehrine 8. bir köprü eklenseydi, tüm köprülerden sadece bir kez geçerek şehri gezmek mümkün olur muydu?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Euler'in kuralına göre evet!</strong> Eğer yeni köprü, tek sayıda köprüye sahip olan iki kara parçasını birbirine bağlasaydı, "tek sayılı nokta" sayısı ikiye inerdi. Euler, bir rotanın mümkün olabilmesi için tek sayılı noktanın en fazla iki adet olması gerektiğini kanıtlamıştır — bu koşul sağlandığında şehri baştan sona dolaşmak mümkün hale gelir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-5" class="onceki">&larr; Önceki: Satranç Tahtası ve Buğday Tanesi</a>
-        <a href="#hikaye-7" class="sonraki">Sonraki: Monty Hall Problemi &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-5" class="onceki">&larr; Önceki: Satranç Tahtası ve Buğday Tanesi</a>
+          <a href="#hikaye-7" class="sonraki">Sonraki: Monty Hall Problemi &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 7 -->
     <article class="hikaye" id="hikaye-7">
-      <div class="hikaye-header">
-        <!-- İkon: 3 kapı, ortada araba silüeti -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-7">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Kapı 1 -->
           <rect x="4" y="14" width="10" height="26" rx="1" fill="none" stroke="#c8960c" stroke-width="1.4"/>
           <circle cx="13" cy="27" r="1.2" fill="#c8960c"/>
-          <!-- Kapı 2 (orta, vurgulu) -->
           <rect x="19" y="10" width="10" height="30" rx="1" fill="#c8960c" fill-opacity="0.15" stroke="#c8960c" stroke-width="1.8"/>
           <circle cx="28" cy="25" r="1.2" fill="#c8960c"/>
-          <!-- Küçük araba (orta kapıda) -->
           <rect x="21" y="20" width="6" height="4" rx="1" fill="#c8960c" fill-opacity="0.7"/>
           <rect x="22" y="18" width="4" height="3" rx="1" fill="#c8960c" fill-opacity="0.5"/>
           <circle cx="22.5" cy="24.5" r="1" fill="#12100e"/>
           <circle cx="25.5" cy="24.5" r="1" fill="#12100e"/>
-          <!-- Kapı 3 (açık, eğimli) -->
           <path d="M34,14 L44,16 L44,40 L34,40 Z" fill="none" stroke="#9b3510" stroke-width="1.4"/>
           <circle cx="35.5" cy="27" r="1.2" fill="#9b3510"/>
-          <!-- Soru işareti (seçim belirsizliği) -->
           <text x="39" y="32" font-size="10" fill="#9b3510" font-family="Georgia,serif" text-anchor="middle">?</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 7</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 7</span>
           <h2>Monty Hall Problemi: <em>Zihnimizin Olasılıkla İmtihanı</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-7" hidden>
+        <p>Adını Amerikalı bir televizyon sunucusundan alan bu problem, en zeki matematikçileri bile karşı karşıya getirmiştir.<br>Önünüzde üç kapı var. Birinin arkasında son model bir araba, diğer ikisinde ise birer keçi duruyor. Bir kapı seçiyorsunuz (diyelim ki 1. kapı). Kapıların arkasında ne olduğunu bilen sunucu, kalan iki kapıdan, arkasında keçi olan birini (diyelim ki 3. kapı) açıyor ve size soruyor: "Seçiminizi değiştirip 2. kapıya geçmek ister misiniz?"</p>
+        <p>Sezgi bize "Fark etmez, iki kapı kaldı, şans %50" dese de matematik <strong>"Değiştir!"</strong> der. Çünkü en başta yanlış kapıyı seçme ihtimaliniz %66'ydı (2/3). Seçiminizi değiştirdiğinizde, aslında başlangıçtaki o %66'lık "yanlış yapma ihtimalini" kazanma şansına çevirmiş olursunuz. Bu paradoks, olasılığın her zaman göründüğü kadar basit olmadığını kanıtlar.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh07.webp">
+          <img src="mhres/mh07b.webp" alt="Monty Hall Problemi: Zihnimizin Olasılıkla İmtihanı illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Adını Amerikalı bir televizyon sunucusundan alan bu problem, en zeki matematikçileri bile karşı karşıya getirmiştir.<br>Önünüzde üç kapı var. Birinin arkasında son model bir araba, diğer ikisinde ise birer keçi duruyor. Bir kapı seçiyorsunuz (diyelim ki 1. kapı). Kapıların arkasında ne olduğunu bilen sunucu, kalan iki kapıdan, arkasında keçi olan birini (diyelim ki 3. kapı) açıyor ve size soruyor: "Seçiminizi değiştirip 2. kapıya geçmek ister misiniz?"</p>
-      <p>Sezgi bize "Fark etmez, iki kapı kaldı, şans %50" dese de matematik <strong>"Değiştir!"</strong> der. Çünkü en başta yanlış kapıyı seçme ihtimaliniz %66'ydı (2/3). Seçiminizi değiştirdiğinizde, aslında başlangıçtaki o %66'lık "yanlış yapma ihtimalini" kazanma şansına çevirmiş olursunuz. Bu paradoks, olasılığın her zaman göründüğü kadar basit olmadığını kanıtlar.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh07.webp">
-        <img src="mhres/mh07b.webp" alt="Monty Hall Problemi: Zihnimizin Olasılıkla İmtihanı illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Eğer sunucu hangi kapıda araba olduğunu bilmeseydi ve rastgele bir kapı açıp şans eseri arkasından keçi çıksaydı, seçiminizi değiştirmek hâlâ avantajlı olur muydu?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Hayır.</strong> Eğer sunucu kapıyı bilerek değil de rastgele açsaydı, kalan iki kapı için şansınız eşit (%50-%50) olurdu. Monty Hall paradoksunun özü sunucunun <em>bilinçli seçiminde</em> yatmaktadır — bu bilinç, olasılık dağılımını değiştirir. Bilginin olasılığı nasıl dönüştürdüğüne dair harika bir örnektir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Eğer sunucu hangi kapıda araba olduğunu bilmeseydi ve rastgele bir kapı açıp şans eseri arkasından keçi çıksaydı, seçiminizi değiştirmek hâlâ avantajlı olur muydu?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Hayır.</strong> Eğer sunucu kapıyı bilerek değil de rastgele açsaydı, kalan iki kapı için şansınız eşit (%50-%50) olurdu. Monty Hall paradoksunun özü sunucunun <em>bilinçli seçiminde</em> yatmaktadır — bu bilinç, olasılık dağılımını değiştirir. Bilginin olasılığı nasıl dönüştürdüğüne dair harika bir örnektir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-6" class="onceki">&larr; Önceki: Königsberg'in Yedi Köprüsü</a>
-        <a href="#hikaye-8" class="sonraki">Sonraki: Arşimet'in "Eureka" Çığlığı &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-6" class="onceki">&larr; Önceki: Königsberg'in Yedi Köprüsü</a>
+          <a href="#hikaye-8" class="sonraki">Sonraki: Arşimet'in "Eureka" Çığlığı &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 8 -->
     <article class="hikaye" id="hikaye-8">
-      <div class="hikaye-header">
-        <!-- İkon: Küvet + su seviyesi + taç -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-8">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Küvet gövdesi -->
           <path d="M6,20 Q6,36 24,36 Q42,36 42,20" fill="none" stroke="#c8960c" stroke-width="1.6"/>
           <line x1="6" y1="20" x2="6" y2="16" stroke="#c8960c" stroke-width="1.6"/>
           <line x1="42" y1="20" x2="42" y2="16" stroke="#c8960c" stroke-width="1.6"/>
-          <!-- Su (dolu seviye) -->
           <path d="M8,28 Q16,25 24,28 Q32,31 40,28 L40,35 Q32,35 24,35 Q16,35 8,35 Z" fill="#c8960c" fill-opacity="0.2" stroke="none"/>
-          <!-- Su yüzeyi dalgası -->
           <path d="M8,28 Q16,25 24,28 Q32,31 40,28" fill="none" stroke="#c8960c" stroke-width="1.2"/>
-          <!-- Taç -->
           <polyline points="16,18 18,10 21,16 24,8 27,16 30,10 32,18" fill="none" stroke="#c8960c" stroke-width="1.5" stroke-linejoin="round"/>
-          <!-- Eureka! ünlemi -->
           <text x="38" y="13" font-size="9" fill="#9b3510" font-family="Georgia,serif" font-style="italic">!</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 8</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 8</span>
           <h2>Arşimet'in "Eureka" Çığlığı: <em>Bir Hamamda Çözülen Gizem</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-8" hidden>
+        <p>Siraküza Kralı Hieron, yaptırdığı yeni tacın saf altın olmadığından, içine gümüş karıştırıldığından şüphelenir ve Arşimet'ten taca zarar vermeden bu gerçeği bulmasını ister. Arşimet, bu sorunu düşünürken hamama gider. Küvete girdiğinde suyun yükseldiğini ve vücudunun hafiflediğini fark eder. Aradığı cevabı bulmuştur: Suya batan her cisim, kendi hacmi kadar suyu yerinden oynatır.</p>
+        <p>Saf altın ve gümüşün yoğunlukları farklı olduğu için, eğer tacın içinde gümüş varsa aynı ağırlıktaki saf altından daha fazla su taşıracaktır. Heyecandan <strong>"Buldum!" (Eureka!)</strong> diye bağırarak sokağa fırlayan Arşimet, sadece kralın tacının sahte olduğunu kanıtlamakla kalmamış; akışkanlar mekaniğinin ve modern fizikteki hacim hesaplamalarının temelini atmıştır.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh08.webp">
+          <img src="mhres/mh08b.webp" alt="Arşimet'in &quot;Eureka&quot; Çığlığı: Bir Hamamda Çözülen Gizem illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Siraküza Kralı Hieron, yaptırdığı yeni tacın saf altın olmadığından, içine gümüş karıştırıldığından şüphelenir ve Arşimet'ten taca zarar vermeden bu gerçeği bulmasını ister. Arşimet, bu sorunu düşünürken hamama gider. Küvete girdiğinde suyun yükseldiğini ve vücudunun hafiflediğini fark eder. Aradığı cevabı bulmuştur: Suya batan her cisim, kendi hacmi kadar suyu yerinden oynatır.</p>
-      <p>Saf altın ve gümüşün yoğunlukları farklı olduğu için, eğer tacın içinde gümüş varsa aynı ağırlıktaki saf altından daha fazla su taşıracaktır. Heyecandan <strong>"Buldum!" (Eureka!)</strong> diye bağırarak sokağa fırlayan Arşimet, sadece kralın tacının sahte olduğunu kanıtlamakla kalmamış; akışkanlar mekaniğinin ve modern fizikteki hacim hesaplamalarının temelini atmıştır.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh08.webp">
-        <img src="mhres/mh08b.webp" alt="Arşimet'in &quot;Eureka&quot; Çığlığı: Bir Hamamda Çözülen Gizem illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Aynı ağırlıkta iki taç düşünün: biri saf altından, diğeri saf gümüşten. Küvete daldırıldıklarında hangisi suyu daha çok yükseltir?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Gümüş taç.</strong> Gümüşün yoğunluğu altından daha düşüktür; dolayısıyla aynı ağırlığa ulaşmak için daha fazla hacim kaplaması gerekir. Daha büyük hacim, küvette daha fazla su taşırılması anlamına gelir. Arşimet'in kralın tacındaki hileyi ortaya çıkarmasını sağlayan mantık tam olarak budur.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Aynı ağırlıkta iki taç düşünün: biri saf altından, diğeri saf gümüşten. Küvete daldırıldıklarında hangisi suyu daha çok yükseltir?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Gümüş taç.</strong> Gümüşün yoğunluğu altından daha düşüktür; dolayısıyla aynı ağırlığa ulaşmak için daha fazla hacim kaplaması gerekir. Daha büyük hacim, küvette daha fazla su taşırılması anlamına gelir. Arşimet'in kralın tacındaki hileyi ortaya çıkarmasını sağlayan mantık tam olarak budur.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-7" class="onceki">&larr; Önceki: Monty Hall Problemi</a>
-        <a href="#hikaye-9" class="sonraki">Sonraki: Küçük Gauss ve Toplam Formülü &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-7" class="onceki">&larr; Önceki: Monty Hall Problemi</a>
+          <a href="#hikaye-9" class="sonraki">Sonraki: Küçük Gauss ve Toplam Formülü &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 9 -->
     <article class="hikaye" id="hikaye-9">
-      <div class="hikaye-header">
-        <!-- İkon: 1+2+...+n dizilişi, toplam ok -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-9">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Sayı bloklarının eşleşme çizgileri -->
           <text x="5"  y="16" font-size="8" fill="#c8960c" font-family="Georgia,serif">1</text>
           <text x="5"  y="28" font-size="8" fill="#c8960c" font-family="Georgia,serif">2</text>
           <text x="5"  y="40" font-size="8" fill="#c8960c" font-family="Georgia,serif">3</text>
           <text x="38" y="16" font-size="8" fill="#c8960c" font-family="Georgia,serif">100</text>
           <text x="39" y="28" font-size="8" fill="#c8960c" font-family="Georgia,serif">99</text>
           <text x="39" y="40" font-size="8" fill="#c8960c" font-family="Georgia,serif">98</text>
-          <!-- Eşleşme yayları -->
           <path d="M10,13 Q24,6 37,13"  fill="none" stroke="#9b3510" stroke-width="1.2" stroke-dasharray="2,2"/>
           <path d="M10,25 Q24,18 37,25" fill="none" stroke="#9b3510" stroke-width="1.2" stroke-dasharray="2,2"/>
           <path d="M10,37 Q24,30 37,37" fill="none" stroke="#9b3510" stroke-width="1.2" stroke-dasharray="2,2"/>
-          <!-- 101 etiketi -->
           <text x="24" y="10" font-size="7" fill="#c8960c" font-family="Georgia,serif" text-anchor="middle">101</text>
           <text x="24" y="22" font-size="7" fill="#c8960c" font-family="Georgia,serif" text-anchor="middle">101</text>
           <text x="24" y="34" font-size="7" fill="#c8960c" font-family="Georgia,serif" text-anchor="middle">101</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 9</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 9</span>
           <h2>Küçük Gauss ve Toplam Formülü: <em>Dehanın İlk Parıltısı</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-9" hidden>
+        <p>Modern matematiğin prensi kabul edilen Carl Friedrich Gauss, henüz ilkokul çağındayken tüm sınıfı hayrete düşüren bir çözüm üretmiştir. Öğretmeni, öğrencilerini oyalamak amacıyla onlardan 1'den 100'e kadar olan tüm sayıları toplamalarını ister. Diğer öğrenciler uzun işlemlerle uğraşırken, küçük Gauss birkaç saniye içinde cevabı bulur: <strong>5050</strong>.</p>
+        <p>Gauss'un yöntemi, karmaşık bir soruyu basitleştirmenin en güzel örneğidir. Sayıları bir baştan bir sondan olmak üzere eşleştirebildiğini fark etmiştir: 1+100=101, 2+99=101, 3+98=101… Bu şekilde, toplamları 101 olan tam 50 tane sayı çifti olduğunu görür. 50×101 işlemini zihninden yaparak da sonuca ulaşır. Bugün öğrencilerin kullandığı <strong><span class="math">n(n+1)/2</span></strong> formülü, küçük bir çocuğun sınıftaki o pratik gözlemine dayanmaktadır.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh09.webp">
+          <img src="mhres/mh09b.webp" alt="Küçük Gauss ve Toplam Formülü: Dehanın İlk Parıltısı illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Modern matematiğin prensi kabul edilen Carl Friedrich Gauss, henüz ilkokul çağındayken tüm sınıfı hayrete düşüren bir çözüm üretmiştir. Öğretmeni, öğrencilerini oyalamak amacıyla onlardan 1'den 100'e kadar olan tüm sayıları toplamalarını ister. Diğer öğrenciler uzun işlemlerle uğraşırken, küçük Gauss birkaç saniye içinde cevabı bulur: <strong>5050</strong>.</p>
-      <p>Gauss'un yöntemi, karmaşık bir soruyu basitleştirmenin en güzel örneğidir. Sayıları bir baştan bir sondan olmak üzere eşleştirebildiğini fark etmiştir: 1+100=101, 2+99=101, 3+98=101… Bu şekilde, toplamları 101 olan tam 50 tane sayı çifti olduğunu görür. 50×101 işlemini zihninden yaparak da sonuca ulaşır. Bugün öğrencilerin kullandığı <strong><span class="math">n(n+1)/2</span></strong> formülü, küçük bir çocuğun sınıftaki o pratik gözlemine dayanmaktadır.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh09.webp">
-        <img src="mhres/mh09b.webp" alt="Küçük Gauss ve Toplam Formülü: Dehanın İlk Parıltısı illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Gauss'un yöntemini kullanarak, 1'den 200'e kadar olan çift sayıların (2+4+6…+200) toplamını kalem oynatmadan, sadece zihninizden nasıl bulursunuz?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <div class="ipucu-kutusu">İpucu: Tüm sayıları 2 parantezine alırsanız <span class="math">2×[1+2+3…+100]</span> ifadesini elde edersiniz.</div>
-          Gauss'un yöntemini uygularsak, köşeli parantez içindeki toplam <strong>5050</strong>'dir. Dışarıdaki 2 ile çarpınca sonuç <strong>10.100</strong> olur.<br>Serideki çift sayıların toplamı her zaman <span class="math">n(n+1)</span> ile de hesaplanabilir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Gauss'un yöntemini kullanarak, 1'den 200'e kadar olan çift sayıların (2+4+6…+200) toplamını kalem oynatmadan, sadece zihninizden nasıl bulursunuz?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <div class="ipucu-kutusu">İpucu: Tüm sayıları 2 parantezine alırsanız <span class="math">2×[1+2+3…+100]</span> ifadesini elde edersiniz.</div>
+            Gauss'un yöntemini uygularsak, köşeli parantez içindeki toplam <strong>5050</strong>'dir. Dışarıdaki 2 ile çarpınca sonuç <strong>10.100</strong> olur.<br>Serideki çift sayıların toplamı her zaman <span class="math">n(n+1)</span> ile de hesaplanabilir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-8" class="onceki">&larr; Önceki: Arşimet'in "Eureka" Çığlığı</a>
-        <a href="#hikaye-10" class="sonraki">Sonraki: Pisagor'un Adalet Kupası &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-8" class="onceki">&larr; Önceki: Arşimet'in "Eureka" Çığlığı</a>
+          <a href="#hikaye-10" class="sonraki">Sonraki: Pisagor'un Adalet Kupası &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 10 -->
     <article class="hikaye" id="hikaye-10">
-      <div class="hikaye-header">
-        <!-- İkon: Kupa + sifon tüpü + doluluk sınırı -->
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-10">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
-          <!-- Kupa gövdesi -->
           <path d="M14,8 L12,36 Q12,40 24,40 Q36,40 34,36 L32,8 Z" fill="none" stroke="#c8960c" stroke-width="1.5"/>
-          <!-- Sap -->
           <line x1="24" y1="40" x2="24" y2="44" stroke="#c8960c" stroke-width="2"/>
           <line x1="18" y1="44" x2="30" y2="44" stroke="#c8960c" stroke-width="1.5"/>
-          <!-- Sınır çizgisi (kırmızı) -->
           <line x1="13" y1="22" x2="35" y2="22" stroke="#9b3510" stroke-width="1.5" stroke-dasharray="3,2"/>
-          <!-- Su doluluk (sınırın altında — normal) -->
           <path d="M13,28 L13,35 Q13,39 24,39 Q35,39 35,35 L35,28 Q24,26 13,28 Z" fill="#c8960c" fill-opacity="0.2"/>
-          <!-- Gizli sifon tüpü -->
           <path d="M24,22 Q28,22 28,28 Q28,36 24,38" fill="none" stroke="#9b3510" stroke-width="1.2" stroke-dasharray="2,2"/>
-          <!-- Denge/adalet sembolü (küçük terazi çizgisi) -->
           <line x1="8" y1="16" x2="8" y2="8" stroke="#c8960c" stroke-width="1"/>
           <line x1="5" y1="8" x2="11" y2="8" stroke="#c8960c" stroke-width="1"/>
           <line x1="5" y1="12" x2="8" y2="8" stroke="#c8960c" stroke-width="0.8"/>
           <line x1="11" y1="12" x2="8" y2="8" stroke="#c8960c" stroke-width="0.8"/>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 10</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 10</span>
           <h2>Pisagor'un Adalet Kupası: <em>Açgözlülüğün Matematiksel Sınırı</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-10" hidden>
+        <p>Büyük matematikçi Pisagor tarafından yaklaşık 2500 yıl önce icat edilen bir kupa (bardak), aslında bir "etik ve denge" dersidir. Görünüşte sıradan bir kadehe benzeyen bu kupanın içinde gizli bir sifon düzeneği bulunur. Kupada, sıvının doldurulabileceği bir sınır çizgisi vardır.</p>
+        <p>Eğer kişi kadehini bu sınırın altında doldurursa, içeceğini rahatlıkla içebilir. Ancak kişi açgözlülük yapıp çizgiyi aşarsa sifon etkisi başlar ve kupanın içindeki tüm içecek alt delikten dışarı boşalır. Pisagor, matematiksel bir tasarım aracılığıyla şu mesajı verir: <strong>"Eğer azla yetinmeyi bilmezseniz, elinizde olanın tamamını da kaybedersiniz."</strong></p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh10.webp">
+          <img src="mhres/mh10b.webp" alt="Pisagor'un Adalet Kupası: Açgözlülüğün Matematiksel Sınırı illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Büyük matematikçi Pisagor tarafından yaklaşık 2500 yıl önce icat edilen bir kupa (bardak), aslında bir "etik ve denge" dersidir. Görünüşte sıradan bir kadehe benzeyen bu kupanın içinde gizli bir sifon düzeneği bulunur. Kupada, sıvının doldurulabileceği bir sınır çizgisi vardır.</p>
-      <p>Eğer kişi kadehini bu sınırın altında doldurursa, içeceğini rahatlıkla içebilir. Ancak kişi açgözlülük yapıp çizgiyi aşarsa sifon etkisi başlar ve kupanın içindeki tüm içecek alt delikten dışarı boşalır. Pisagor, matematiksel bir tasarım aracılığıyla şu mesajı verir: <strong>"Eğer azla yetinmeyi bilmezseniz, elinizde olanın tamamını da kaybedersiniz."</strong></p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh10.webp">
-        <img src="mhres/mh10b.webp" alt="Pisagor'un Adalet Kupası: Açgözlülüğün Matematiksel Sınırı illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Pisagor'un kupasını tamamen suyun içine daldırıp sonra ters çevirerek çıkarsanız ne olur? Sifon etkisi kupa boşalana kadar devam eder mi?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          Kupa sudan baş aşağı çıkarılırsa sifon mekanizması çalışmaz; çünkü geniş ağzı açılan kaptaki su yerçekimiyle doğrudan dökülür. Ancak kupa dik konumda çıkarılırsa, sifon kanalı suyla dolmuş olacağından kritik eşik aşılmış sayılır ve sifon etkisi derhal başlar. Bu aşamadan sonra akış durdurulamaz; kupa içindeki tüm sıvı tabandaki delikten tamamen boşalır. Kupanın sırrı, akışkanlar mekaniğinin temel ilkelerini kullanarak bu geri dönüşsüz sifon eşiğini oluşturan akıllıca geometrik tasarımında yatar.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Pisagor'un kupasını tamamen suyun içine daldırıp sonra ters çevirerek çıkarsanız ne olur? Sifon etkisi kupa boşalana kadar devam eder mi?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            Kupa sudan baş aşağı çıkarılırsa sifon mekanizması çalışmaz; çünkü geniş ağzı açılan kaptaki su yerçekimiyle doğrudan dökülür. Ancak kupa dik konumda çıkarılırsa, sifon kanalı suyla dolmuş olacağından kritik eşik aşılmış sayılır ve sifon etkisi derhal başlar. Bu aşamadan sonra akış durdurulamaz; kupa içindeki tüm sıvı tabandaki delikten tamamen boşalır. Kupanın sırrı, akışkanlar mekaniğinin temel ilkelerini kullanarak bu geri dönüşsüz sifon eşiğini oluşturan akıllıca geometrik tasarımında yatar.
+          </div>
         </div>
-      </div>
 
-<div class="hikaye-gezinme">
-        <a href="#hikaye-9" class="onceki">&larr; Önceki: Küçük Gauss ve Toplam Formülü</a>
-        <a href="#hikaye-11" class="sonraki">Sonraki: Fermat'ın Son Teoremi &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-9" class="onceki">&larr; Önceki: Küçük Gauss ve Toplam Formülü</a>
+          <a href="#hikaye-11" class="sonraki">Sonraki: Fermat'ın Son Teoremi &rarr;</a>
+        </div>
       </div>
     </article>
 
-<!-- HİKAYE 11 -->
+    <!-- HİKAYE 11 -->
     <article class="hikaye" id="hikaye-11">
-      <div class="hikaye-header">
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-11">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
           <text x="24" y="24" font-size="9" fill="#c8960c" font-family="'STIX Two Text', serif" text-anchor="middle">aⁿ+bⁿ=cⁿ</text>
           <line x1="12" y1="30" x2="36" y2="30" stroke="#9b3510" stroke-width="1.5"/>
           <text x="24" y="38" font-size="7" fill="#9b3510" font-family="Georgia,serif" text-anchor="middle" font-weight="bold">n > 2</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 11</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 11</span>
           <h2>Fermat'ın Son Teoremi: <em>358 Yıllık Deha Bilmecesi</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-11" hidden>
+        <p>Fransız matematikçi Pierre de Fermat, 1637 yılında bir kitabın kenar boşluğuna şu tarihi notu düşer:<br>"<span class="math">a<sup>n</sup> + b<sup>n</sup> = c<sup>n</sup></span> denkleminde n 2'den büyük bir tam sayı olduğunda denklemi sağlayan pozitif tam sayı çözümü yoktur."<br>Ardından şunu da ekler:<br><strong>"Bu önerme için gerçekten harika bir kanıt buldum, ancak sayfa kenarı bunu yazmak için çok dar."</strong></p>
+        <p>Bu küçük not, matematik tarihinin en büyük avını başlattı. Yüzyıllar boyunca Euler ve Gauss dâhil en büyük zekâlar kanıtı aradı fakat bulamadı. Nihayet 1994 yılında İngiliz matematikçi Andrew Wiles, modern matematiğin en karmaşık araçlarını kullanarak 358 yıldır çözülemeyen bu teoremi kanıtlamayı başardı.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh11.webp">
+          <img src="mhres/mh11b.webp" alt="Fermat'ın Son Teoremi: 358 Yıllık Deha Bilmecesi illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Fransız matematikçi Pierre de Fermat, 1637 yılında bir kitabın kenar boşluğuna şu tarihi notu düşer:<br>"<span class="math">a<sup>n</sup> + b<sup>n</sup> = c<sup>n</sup></span> denkleminde n 2'den büyük bir tam sayı olduğunda denklemi sağlayan pozitif tam sayı çözümü yoktur."<br>Ardından şunu da ekler:<br><strong>"Bu önerme için gerçekten harika bir kanıt buldum, ancak sayfa kenarı bunu yazmak için çok dar."</strong></p>
-      <p>Bu küçük not, matematik tarihinin en büyük avını başlattı. Yüzyıllar boyunca Euler ve Gauss dâhil en büyük zekâlar kanıtı aradı fakat bulamadı. Nihayet 1994 yılında İngiliz matematikçi Andrew Wiles, modern matematiğin en karmaşık araçlarını kullanarak 358 yıldır çözülemeyen bu teoremi kanıtlamayı başardı.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh11.webp">
-        <img src="mhres/mh11b.webp" alt="Fermat'ın Son Teoremi: 358 Yıllık Deha Bilmecesi illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Fermat'ın denkleminde n = 2 olduğunda hangi tamsayılar bu denklemin (<span class="math">a<sup>2</sup> + b<sup>2</sup> = c<sup>2</sup></span>) çözümleridir?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Evet, sonsuz sayıda vardır!</strong> Bunlar meşhur "Pisagor Üçlüleri"dir (örneğin 3-4-5 veya 5-12-13). Fermat'ın iddiası, üssün 3 veya daha büyük bir sayıya çıktığı andan itibaren bu tür tam sayı çözümlerinin imkânsız hâle geldiğidir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Fermat'ın denkleminde n = 2 olduğunda hangi tamsayılar bu denklemin (<span class="math">a<sup>2</sup> + b<sup>2</sup> = c<sup>2</sup></span>) çözümleridir?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Evet, sonsuz sayıda vardır!</strong> Bunlar meşhur "Pisagor Üçlüleri"dir (örneğin 3-4-5 veya 5-12-13). Fermat'ın iddiası, üssün 3 veya daha büyük bir sayıya çıktığı andan itibaren bu tür tam sayı çözümlerinin imkânsız hâle geldiğidir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-10" class="onceki">&larr; Önceki: Pisagor'un Adalet Kupası</a>
-        <a href="#hikaye-12" class="sonraki">Sonraki: Sezar Şifrelemesi ve Kriptoloji &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-10" class="onceki">&larr; Önceki: Pisagor'un Adalet Kupası</a>
+          <a href="#hikaye-12" class="sonraki">Sonraki: Sezar Şifrelemesi ve Kriptoloji &rarr;</a>
+        </div>
       </div>
     </article>
 
-<!-- HİKAYE 12 -->
+    <!-- HİKAYE 12 -->
     <article class="hikaye" id="hikaye-12">
-      <div class="hikaye-header">
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-12">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
           <circle cx="24" cy="24" r="16" fill="none" stroke="#c8960c" stroke-width="1.5"/>
           <circle cx="24" cy="24" r="10" fill="none" stroke="#9b3510" stroke-width="1.2" stroke-dasharray="2,2"/>
           <text x="24" y="16" font-size="6" fill="#c8960c" font-family="Georgia,serif" text-anchor="middle">A</text>
           <text x="24" y="36" font-size="6" fill="#9b3510" font-family="Georgia,serif" text-anchor="middle">D</text>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 12</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 12</span>
           <h2>Sezar Şifrelemesi ve Kriptoloji: <em>Gizli Mesajların Matematiği</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-12" hidden>
+        <p>Jül Sezar, generallerine askeri emirler gönderirken düşmanın eline geçme ihtimaline karşı basit ama etkili bir matematiksel yöntem kullanıyordu. Sezar Şifrelemesi olarak bilinen bu teknikte, alfabedeki her harf belirli bir sayıda kaydırılarak yazılıyordu.<br>(Örneğin alfabemizde 4 sayı kaydırma 'A' harfini 'D'ye, 'B' harfini 'E'ye dönüştürür.)</p>
+        <p>Bu basit kaydırma işlemi, günümüz modern kriptolojisinin ve siber güvenliğinin temel harcı kabul edilen modüler aritmetiğin ilk uygulamalarındandır. Günümüzde internet üzerindeki şifrelemeler çok daha büyük sayıların modüler işlemlerine ve asal sayı çarpanlarına dayanmaktadır.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh12.webp">
+          <img src="mhres/mh12b.webp" alt="Sezar Şifrelemesi ve Kriptoloji: Gizli Mesajların Matematiği illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Jül Sezar, generallerine askeri emirler gönderirken düşmanın eline geçme ihtimaline karşı basit ama etkili bir matematiksel yöntem kullanıyordu. Sezar Şifrelemesi olarak bilinen bu teknikte, alfabedeki her harf belirli bir sayıda kaydırılarak yazılıyordu.<br>(Örneğin alfabemizde 4 sayı kaydırma 'A' harfini 'D'ye, 'B' harfini 'E'ye dönüştürür.)</p>
-      <p>Bu basit kaydırma işlemi, günümüz modern kriptolojisinin ve siber güvenliğinin temel harcı kabul edilen modüler aritmetiğin ilk uygulamalarındandır. Günümüzde internet üzerindeki şifrelemeler çok daha büyük sayıların modüler işlemlerine ve asal sayı çarpanlarına dayanmaktadır.</p>
 
-      <!-- ETKİLEŞİMLİ ZEKA MOLASI -->
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh12.webp">
-        <img src="mhres/mh12b.webp" alt="Sezar Şifrelemesi ve Kriptoloji: Gizli Mesajların Matematiği illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⚡ İnteraktif Deneyim: Sezar Şifreleyici</div>
-        <p style="font-size: 0.9rem; margin-bottom: 0.8rem;">Kendi mesajınızı yazarak Sezar algoritmasının harfleri nasıl dönüştürdüğünü canlı olarak test edin:</p>
-        
-        <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem;">
-          <input type="text" id="sezar-girdi" placeholder="Mesajınızı buraya yazın..." maxlength="100" style="padding: 0.5rem; border: 1px solid #c8960c; border-radius: 4px; background: #fff8eb; color: #12100e; font-family: inherit;">
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⚡ İnteraktif Deneyim: Sezar Şifreleyici</div>
+          <p style="font-size: 0.9rem; margin-bottom: 0.8rem;">Kendi mesajınızı yazarak Sezar algoritmasının harfleri nasıl dönüştürdüğünü canlı olarak test edin:</p>
           
-          <div style="display: flex; gap: 0.5rem; align-items: center;">
-            <label for="sezar-kaydirma" style="font-size: 0.85rem;">Kaydırma Miktarı (Anahtar):</label>
-            <input type="number" id="sezar-kaydirma" value="3" min="1" max="28" style="width: 60px; padding: 0.3rem; border: 1px solid #c8960c; border-radius: 4px; background: #fff8eb;">
+          <div style="display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 0.8rem;">
+            <input type="text" id="sezar-girdi" placeholder="Mesajınızı buraya yazın..." maxlength="100" style="padding: 0.5rem; border: 1px solid #c8960c; border-radius: 4px; background: #fff8eb; color: #12100e; font-family: inherit;">
+            
+            <div style="display: flex; gap: 0.5rem; align-items: center;">
+              <label for="sezar-kaydirma" style="font-size: 0.85rem;">Kaydırma Miktarı (Anahtar):</label>
+              <input type="number" id="sezar-kaydirma" value="3" min="1" max="28" style="width: 60px; padding: 0.3rem; border: 1px solid #c8960c; border-radius: 4px; background: #fff8eb;">
+            </div>
+          </div>
+
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.8rem;">
+            <button class="cevap-btn" onclick="sezarIslem(true)">Şifrele</button>
+            <button class="cevap-btn" style="background-color: #555;" onclick="sezarIslem(false)">Şifreyi Çöz</button>
+            <button class="cevap-btn" id="sezar-kopyala-btn" style="background-color: #2b5b84; display: none;" onclick="sezarKopyala()">Kopyala</button>
+            <button class="cevap-btn" id="sezar-temizle-btn" style="background-color: #8b263e;" onclick="sezarTemizle()">Temizle</button>
+          </div>
+
+          <div id="sezar-sonuc-kutusu" class="cevap-kutusu" style="display: none; background: #efe6d5; border-left: 3px solid #9b3510; padding: 0.6rem;">
+            <strong>Sonuc:</strong> <span id="sezar-sonuc-metin"></span>
           </div>
         </div>
 
-        <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.8rem;">
-          <button class="cevap-btn" onclick="sezarIslem(true)">Şifrele</button>
-          <button class="cevap-btn" style="background-color: #555;" onclick="sezarIslem(false)">Şifreyi Çöz</button>
-          <button class="cevap-btn" id="sezar-kopyala-btn" style="background-color: #2b5b84; display: none;" onclick="sezarKopyala()">Kopyala</button>
-          <button class="cevap-btn" id="sezar-temizle-btn" style="background-color: #8b263e;" onclick="sezarTemizle()">Temizle</button>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-11" class="onceki">&larr; Önceki: Fermat'ın Son Teoremi</a>
+          <a href="#hikaye-13" class="sonraki">Sonraki: Mandelbrot ve Fraktallar &rarr;</a>
         </div>
-
-        <div id="sezar-sonuc-kutusu" class="cevap-kutusu" style="display: none; background: #efe6d5; border-left: 3px solid #9b3510; padding: 0.6rem;">
-          <strong>Sonuc:</strong> <span id="sezar-sonuc-metin"></span>
-        </div>
-      </div>
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-11" class="onceki">&larr; Önceki: Fermat'ın Son Teoremi</a>
-        <a href="#hikaye-13" class="sonraki">Sonraki: Mandelbrot ve Fraktallar &rarr;</a>
       </div>
     </article>
 
     <!-- HİKAYE 13 -->
     <article class="hikaye" id="hikaye-13">
-      <div class="hikaye-header">
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-13">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
           <circle cx="24" cy="24" r="14" fill="none" stroke="#c8960c" stroke-width="1.2"/>
           <circle cx="14" cy="24" r="6" fill="none" stroke="#9b3510" stroke-width="1"/>
@@ -1047,71 +1193,79 @@ main { max-width:920px; }
           <circle cx="24" cy="14" r="6" fill="none" stroke="#9b3510" stroke-width="1"/>
           <circle cx="24" cy="34" r="6" fill="none" stroke="#9b3510" stroke-width="1"/>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 13</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 13</span>
           <h2>Mandelbrot ve Fraktallar: <em>Sonsuz Karmaşıklığın Geometrisi</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-13" hidden>
+        <p>Benoit Mandelbrot, 1970'lerde doğadaki şekillerin (bulutlar, dağlar, kıyı şeritleri, kar taneleri) klasik Öklid geometrisindeki daire veya üçgen gibi pürüzsüz yapılarla açıklanamayacağını fark etti. Yaptığı araştırmalar sonucunda "fraktal" kavramını geliştirdi: Yakınlaştıkça kendi kendini sürekli tekrar eden, sonsuz detaya sahip geometrik şekiller.</p>
+        <p>Mandelbrot kümesi, <span class="math">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c</span> gibi son derece basit bir yinelemeli karmaşık sayı kuralına dayanır. Ancak bilgisayar ekranında görselleştirildiğinde, içinde sonsuz sayıda yeni evrenler barındıran büyüleyici ve sınırları olmayan bir yapı ortaya çıkar.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh13.webp">
+          <img src="mhres/mh13b.webp" alt="Mandelbrot ve Fraktallar: Sonsuz Karmaşıklığın Geometrisi illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Benoit Mandelbrot, 1970'lerde doğadaki şekillerin (bulutlar, dağlar, kıyı şeritleri, kar taneleri) klasik Öklid geometrisindeki daire veya üçgen gibi pürüzsüz yapılarla açıklanamayacağını fark etti. Yaptığı araştırmalar sonucunda "fraktal" kavramını geliştirdi: Yakınlaştıkça kendi kendini sürekli tekrar eden, sonsuz detaya sahip geometrik şekiller.</p>
-      <p>Mandelbrot kümesi, <span class="math">z<sub>n+1</sub> = z<sub>n</sub><sup>2</sup> + c</span> gibi son derece basit bir yinelemeli karmaşık sayı kuralına dayanır. Ancak bilgisayar ekranında görselleştirildiğinde, içinde sonsuz sayıda yeni evrenler barındıran büyüleyici ve sınırları olmayan bir yapı ortaya çıkar.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh13.webp">
-        <img src="mhres/mh13b.webp" alt="Mandelbrot ve Fraktallar: Sonsuz Karmaşıklığın Geometrisi illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Bir kıyı şeridinin (örneğin Türkiye kıyılarının) uzunluğunu daha küçük bir cetvelle ölçtükçe toplam uzunluk artar mı yoksa azalır mı?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Artar!</strong> Buna "Kıyı Şeridi Paradoksu" denir. Cetvel küçüldükçe daha fazla girinti ve çıkıntı hesaba katılır, dolayısıyla ölçülen toplam uzunluk sonsuza doğru yaklaşır. Fraktal geometrinin doğayı tanımlamadaki gücü tam olarak buradan gelir.
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Bir kıyı şeridinin (örneğin Türkiye kıyılarının) uzunluğunu daha küçük bir cetvelle ölçtükçe toplam uzunluk artar mı yoksa azalır mı?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Artar!</strong> Buna "Kıyı Şeridi Paradoksu" denir. Cetvel küçüldükçe daha fazla girinti ve çıkıntı hesaba katılır, dolayısıyla ölçülen toplam uzunluk sonsuza doğru yaklaşır. Fraktal geometrinin doğayı tanımlamadaki gücü tam olarak buradan gelir.
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-12" class="onceki">&larr; Önceki: Sezar Şifrelemesi ve Kriptoloji</a>
-        <a href="#hikaye-14" class="sonraki">Sonraki: Eratosthenes ve Dünyanın Çevresi &rarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-12" class="onceki">&larr; Önceki: Sezar Şifrelemesi ve Kriptoloji</a>
+          <a href="#hikaye-14" class="sonraki">Sonraki: Eratosthenes ve Dünyanın Çevresi &rarr;</a>
+        </div>
       </div>
     </article>
 
     <!-- HİKAYE 14 -->
     <article class="hikaye" id="hikaye-14">
-      <div class="hikaye-header">
-        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg">
+      <button type="button" class="hikaye-baslik-kart" aria-expanded="false" aria-controls="hikaye-icerik-14">
+        <svg class="hikaye-ikon" viewBox="0 0 48 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <rect width="48" height="48" rx="4" fill="#12100e"/>
           <circle cx="24" cy="24" r="15" fill="none" stroke="#c8960c" stroke-width="1.5"/>
           <line x1="24" y1="9" x2="24" y2="39" stroke="#c8960c" stroke-width="0.8" stroke-dasharray="2,2"/>
           <path d="M24,9 L36,15" stroke="#9b3510" stroke-width="1.5"/>
           <circle cx="36" cy="15" r="2" fill="#9b3510"/>
         </svg>
-        <div class="hikaye-header-text">
-          <div class="hikaye-numara">Hikâye 14</div>
+        <span class="hikaye-header-text">
+          <span class="hikaye-numara">Hikâye 14</span>
           <h2>Eratosthenes ve Dünyanın Çevresi: <em>Bir Çubuk ve Bir Gölge İle Ölçüm</em></h2>
+        </span>
+        <span class="hikaye-chevron" aria-hidden="true">⌄</span>
+      </button>
+
+      <div class="hikaye-icerik" id="hikaye-icerik-14" hidden>
+        <p>Günümüzden yaklaşık 2.200 yıl önce İskenderiye Kütüphanesi müdürü Eratosthenes, yaz dönümünde Syene (Asvan) şehrinde güneş ışınlarının öğle vakti bir kuyunun dibine dik açıyla düştüğünü (gölge oluşturmadığını) öğrendi. Aynı gün ve saatte İskenderiye'deki bir çubuğun gölgesini ölçtü ve ışınların yaklaşık 7,2 derecelik bir açıyla geldiğini tespit etti.</p>
+        <p>Bu açının tam bir çemberin (360°) 50'de biri olduğunu hesaplayan Eratosthenes, İskenderiye ile Syene arasındaki mesafeyi 50 ile çarparak Dünyanın çevresini hesapladı. Hiçbir modern teknoloji olmadan, yalnızca geometri sezgisi ve bir çubuğun gölgesiyle gerçeğe %98'in üzerinde bir doğrulukla ulaşmıştır.</p>
+
+        <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh14.webp">
+          <img src="mhres/mh14b.webp" alt="Eratosthenes ve Dünyanın Çevresi: Bir Çubuk ve Bir Gölge İle Ölçüm illüstrasyonu" loading="lazy">
         </div>
-      </div>
-      <p>Günümüzden yaklaşık 2.200 yıl önce İskenderiye Kütüphanesi müdürü Eratosthenes, yaz dönümünde Syene (Asvan) şehrinde güneş ışınlarının öğle vakti bir kuyunun dibine dik açıyla düştüğünü (gölge oluşturmadığını) öğrendi. Aynı gün ve saatte İskenderiye'deki bir çubuğun gölgesini ölçtü ve ışınların yaklaşık 7,2 derecelik bir açıyla geldiğini tespit etti.</p>
-      <p>Bu açının tam bir çemberin (360°) 50'de biri olduğunu hesaplayan Eratosthenes, İskenderiye ile Syene arasındaki mesafeyi 50 ile çarparak Dünyanın çevresini hesapladı. Hiçbir modern teknoloji olmadan, yalnızca geometri sezgisi ve bir çubuğun gölgesiyle gerçeğe %98'in üzerinde bir doğrulukla ulaşmıştır.</p>
 
-      <div class="hikaye-banner-frame" tabindex="0" role="button" aria-label="Görseli büyüt" data-full="mhres/mh14.webp">
-        <img src="mhres/mh14b.webp" alt="Eratosthenes ve Dünyanın Çevresi: Bir Çubuk ve Bir Gölge İle Ölçüm illüstrasyonu" loading="lazy">
-      </div>
-
-      <div class="zeka-molasi">
-        <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
-        <div class="zeka-molasi-soru">Eratosthenes'in yaptığı hesaplamanın geçerli olabilmesi için Dünya'ya gelen güneş ışınları hakkında hangi temel varsayımı yapması gerekiyordu?</div>
-        <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
-        <div class="cevap-kutusu">
-          <strong>Güneş ışınlarının Dünya'ya birbirine paralel ulaştığı varsayımı.</strong> Güneş Dünya'dan çok uzakta olduğu için ışınlar paralel kabul edilebilir. Bu paralellik sayesinde çubuğun gölge açısı, iki şehir arasındaki merkez açıya eşit olur (İç ters açılar kuralı).
+        <div class="zeka-molasi">
+          <div class="zeka-molasi-baslik">⏸ Zekâ Molası</div>
+          <div class="zeka-molasi-soru">Eratosthenes'in yaptığı hesaplamanın geçerli olabilmesi için Dünya'ya gelen güneş ışınları hakkında hangi temel varsayımı yapması gerekiyordu?</div>
+          <button class="cevap-btn" onclick="cevapAc(this)">Cevabı Gör</button>
+          <div class="cevap-kutusu">
+            <strong>Güneş ışınlarının Dünya'ya birbirine paralel ulaştığı varsayımı.</strong> Güneş Dünya'dan çok uzakta olduğu için ışınlar paralel kabul edilebilir. Bu paralellik sayesinde çubuğun gölge açısı, iki şehir arasındaki merkez açıya eşit olur (İç ters açılar kuralı).
+          </div>
         </div>
-      </div>
 
-      <div class="hikaye-gezinme">
-        <a href="#hikaye-13" class="onceki">&larr; Önceki: Mandelbrot ve Fraktallar</a>
-        <a href="#icindekiler" class="sonraki">Hikâye Listesine Dön &uarr;</a>
+        <div class="hikaye-gezinme">
+          <a href="#hikaye-13" class="onceki">&larr; Önceki: Mandelbrot ve Fraktallar</a>
+          <a href="#icindekiler" class="sonraki">Hikâye Listesine Dön &uarr;</a>
+        </div>
       </div>
     </article>
 
-</div><!-- /hikaye-listesi -->
+  </div><!-- /hikaye-listesi -->
 
   <p class="sayfa-notu">Bu hikâyeler, matematiğin yalnızca bir hesap bilimi olmadığını; aynı zamanda merak, gözlem ve yaratıcı düşüncenin ürünü olduğunu göstermektedir.</p>
 
@@ -1125,13 +1279,107 @@ main { max-width:920px; }
 
 <script src="menu.js"></script>
 <script>
+  function scrollBehavior() {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
+  }
+
   const btn = document.getElementById('back-to-top');
   window.addEventListener('scroll', function () {
     btn.classList.toggle('visible', window.scrollY > 300);
   });
   btn.addEventListener('click', function () {
-    window.scrollTo({ top: 0, behavior:(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)?'auto':'smooth' });
+    window.scrollTo({ top: 0, behavior: scrollBehavior() });
   });
+
+  // Tekli Akordeon ve Hizalama Mantığı
+  (function () {
+    const articles = Array.from(document.querySelectorAll('.hikaye-listesi .hikaye[id]'));
+    if (!articles.length) return;
+
+    function getNavOffset() {
+      const nav = document.getElementById('site-nav');
+      return nav ? nav.getBoundingClientRect().height : 0;
+    }
+
+    function scrollToElementAligned(el) {
+      if (!el) return;
+      const top = el.getBoundingClientRect().top + window.pageYOffset - getNavOffset() - 8;
+      window.scrollTo({ top: Math.max(0, top), behavior: scrollBehavior() });
+    }
+
+    function setStoryOpen(article, open) {
+      const kart = article.querySelector('.hikaye-baslik-kart');
+      const icerik = article.querySelector('.hikaye-icerik');
+      if (!kart || !icerik) return;
+      kart.setAttribute('aria-expanded', open ? 'true' : 'false');
+      icerik.hidden = !open;
+    }
+
+    function openStory(targetId, options) {
+      const opts = Object.assign({ scroll: true, toggleIfOpen: false }, options);
+      const targetArticle = document.getElementById(targetId);
+      if (!targetArticle) return;
+
+      const targetKart = targetArticle.querySelector('.hikaye-baslik-kart');
+      const wasOpen = targetKart && targetKart.getAttribute('aria-expanded') === 'true';
+
+      if (opts.toggleIfOpen && wasOpen) {
+        setStoryOpen(targetArticle, false);
+        return;
+      }
+
+      articles.forEach(function (art) {
+        setStoryOpen(art, art.id === targetId);
+      });
+
+      if (opts.scroll) {
+        requestAnimationFrame(function () {
+          scrollToElementAligned(targetKart || targetArticle);
+        });
+      }
+    }
+
+    // 1. Kart başlığına tıklama
+    articles.forEach(function (article) {
+      const kart = article.querySelector('.hikaye-baslik-kart');
+      if (!kart) return;
+      kart.addEventListener('click', function () {
+        openStory(article.id, { scroll: true, toggleIfOpen: true });
+      });
+    });
+
+    // 2. İçindekiler bağlantıları
+    document.querySelectorAll('.icindekiler-liste a[href^="#hikaye-"]').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        const targetId = this.getAttribute('href').slice(1);
+        if (!document.getElementById(targetId)) return;
+        e.preventDefault();
+        openStory(targetId, { scroll: true, toggleIfOpen: false });
+      });
+    });
+
+    // 3. Hikâye sonundaki Önceki / Sonraki / Listeye Dön bağlantıları
+    document.querySelectorAll('.hikaye-gezinme a[href^="#"]').forEach(function (link) {
+      link.addEventListener('click', function (e) {
+        const hash = this.getAttribute('href').slice(1);
+        if (hash.startsWith('hikaye-')) {
+          if (!document.getElementById(hash)) return;
+          e.preventDefault();
+          openStory(hash, { scroll: true, toggleIfOpen: false });
+        } else if (hash === 'icindekiler') {
+          const icindekilerEl = document.getElementById('icindekiler');
+          if (!icindekilerEl) return;
+          e.preventDefault();
+          articles.forEach(function (art) {
+            setStoryOpen(art, false);
+          });
+          requestAnimationFrame(function () {
+            scrollToElementAligned(icindekilerEl);
+          });
+        }
+      });
+    });
+  })();
 
   // Hikaye banner görselleri — ortak lightbox
   (function () {
@@ -1155,11 +1403,6 @@ main { max-width:920px; }
     overlay.appendChild(bigImg);
     document.body.appendChild(overlay);
 
-    // Belgenin scroll konumunu değiştirmiyoruz. Bunun yerine lightbox açıkken
-    // tekerlek ve dokunma kaydırmalarını overlay üzerinde durduruyoruz.
-    // Böylece arka plandaki sayfa hiç hareket etmiyor; kapanınca da scroll
-    // konumunu yeniden ayarlamaya gerek kalmıyor. Bu yaklaşım lazy-loading'i
-    // de etkilemiyor.
     function preventLightboxScroll(e) {
       e.preventDefault();
     }
@@ -1176,7 +1419,6 @@ main { max-width:920px; }
     }
     function closeLightbox() {
       overlay.classList.remove('show');
-      // Geçiş bitince görseli bellekten serbest bırak
       setTimeout(function () {
         bigImg.src = '';
         bigImg.classList.remove('loaded');
@@ -1209,8 +1451,6 @@ function sezarIslem(sifrele) {
   const sonucMetin = document.getElementById('sezar-sonuc-metin');
   const kopyalaBtn = document.getElementById('sezar-kopyala-btn');
 
-  // 1. Girdi normalizasyonu (çıktı textContent ile atandığı için ek karakter
-  // filtrelemesine gerek yok; XSS riski taşımaz)
   let hamMetin = girdiEl.value || '';
   let temizMetin = hamMetin.trim();
 
@@ -1221,7 +1461,6 @@ function sezarIslem(sifrele) {
     return;
   }
 
-  // Kaydırma miktarını Türkçe alfabe boyutuna (29) göre modülle
   let kaydirma = parseInt(kaydirmaEl.value, 10);
   if (isNaN(kaydirma)) kaydirma = 3;
   
@@ -1232,7 +1471,6 @@ function sezarIslem(sifrele) {
     kaydirma = (ALFABE_UZUNLUK - kaydirma) % ALFABE_UZUNLUK;
   }
 
-  // 2. TÜRKÇE ALFABE DİZİLERİ
   const büyükHarfler = ["A","B","C","Ç","D","E","F","G","Ğ","H","I","İ","J","K","L","M","N","O","Ö","P","R","S","Ş","T","U","Ü","V","Y","Z"];
   const küçükHarfler = ["a","b","c","ç","d","e","f","g","ğ","h","ı","i","j","k","l","m","n","o","ö","p","r","s","ş","t","u","ü","v","y","z"];
 
@@ -1254,7 +1492,6 @@ function sezarIslem(sifrele) {
     }
   }
 
-  // 3. GÜVENLİK: TextContent ile çıktı atama
   sonucMetin.textContent = donusmusMetin;
   sonucKutusu.style.display = 'block';
   kopyalaBtn.style.display = 'inline-block';
@@ -1267,13 +1504,11 @@ function sezarKopyala() {
 
   if (!sonucMetin) return;
 
-  // Modern Tarayıcılar (HTTPS / Güvenli Bağlam)
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(sonucMetin).then(kopyalandiGeriBildirim).catch(function() {
       kopyalaYedekYontem(sonucMetin);
     });
   } else {
-    // Eski Cihazlar / HTTP Bağlantılar İçin Yedek Yöntem (Fallback)
     kopyalaYedekYontem(sonucMetin);
   }
 
@@ -1317,7 +1552,6 @@ function sezarTemizle() {
   sonucKutusu.style.display = 'none';
   kopyalaBtn.style.display = 'none';
 }
-
 </script>
 </body>
 </html>
