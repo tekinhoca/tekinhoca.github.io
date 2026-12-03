@@ -66,6 +66,9 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
 .rules-footer .go{min-width:var(--mw);margin:0}
 #card .go{min-width:var(--mw);margin:4px 3px 0}
 #card .menu-actions{margin-top:8px}#card .menu-actions .go.wide{flex:1 1 140px;margin:0}
+#card.menu-card .menu-actions{flex-wrap:nowrap}
+#card.menu-card .menu-actions .go{margin:0;min-width:0}
+#card.menu-card .menu-warn{margin:8px 0 0;font-size:12px;line-height:1.3;text-align:center;color:#e8c27a}
 /* Başlangıç menüsü: kısa yatay ekranlarda iki sütunlu, kaydırmasız düzen. */
 #card.menu-card{width:100%}
 .menu-layout{display:block}.menu-intro,.menu-options{min-width:0}.menu-row{display:block}.menu-row[hidden]{display:none}.menu-row p{margin:6px 0}
@@ -83,6 +86,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
  #card.menu-card .seg{gap:5px;margin:0}
  #card.menu-card .seg button{min-width:0;min-height:34px;padding:6px 5px;font-size:clamp(11px,1.65vw,13px);line-height:1.15}
  #card.menu-card .menu-actions{gap:7px;margin-top:2px}
+ #card.menu-card .menu-warn{margin:2px 0 0;font-size:11px;line-height:1.2}
  #card.menu-card .menu-actions .go{min-width:0;min-height:36px;flex:1 1 120px;margin:0;padding:7px 10px;font-size:13px}
  #card.menu-card .menu-actions #bgmMenu{min-height:0;height:auto;flex:0 0 40px}
 }
@@ -94,6 +98,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
  #card.menu-card .seg button{min-height:30px;padding:5px 3px;font-size:11px}
  #card.menu-card .menu-actions .go{min-height:32px;padding:5px 8px;font-size:12px}
  #card.menu-card .menu-actions #bgmMenu{min-height:0;height:auto;flex:0 0 36px}
+ #card.menu-card .menu-warn{margin:1px 0 0;font-size:10px;line-height:1.15}
 }
 /* Yatay mobil: KURALLAR penceresi iki sütunlu ve kaydırmasızdır. */
 @media(orientation:landscape) and (max-height:600px){
@@ -566,7 +571,14 @@ const E=window.TavlaEngine,$=id=>document.getElementById(id),cv=$('cv'),cx=cv.ge
 const LW=1000,LH=640,R=27,K=matchMedia('(prefers-reduced-motion: reduce)').matches?.5:1;
 const PP={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
 let S=E.newState(),cur=0,dice=[],dd=[],phase='menu',sel=null,dests=null,froms=null,last=[],hl=null,anim=null,rolling=0,run=0,busy=false,mode='cpu',target=1,match=null,canClose=false,gid=0,level=1,aid=0,lw=0,openingNames=false,statusText='',noteActive=false,partyDone=null,pendingSuggestion=null;
-const sleep=ms=>new Promise(r=>setTimeout(r,ms*K));
+/* Modal açıkken oyun akışı duraklar: bekleyen sleep sayaçları durdurulur, modal kapanınca kalan süreden devam eder.
+   Müzik ayrı çalıştığı için bu duraklatmadan etkilenmez. */
+let gamePaused=false;const sleepWait=new Set();
+function setGamePaused(p){if(gamePaused===p)return;gamePaused=p;sleepWait.forEach(f=>f(p))}
+const sleep=ms=>new Promise(res=>{let left=ms*K,t0=0,id=null,fin=false;
+ const go=()=>{t0=performance.now();id=setTimeout(()=>{fin=true;sleepWait.delete(w);res()},left)};
+ const w=p=>{if(fin)return;if(p){if(id!==null){clearTimeout(id);id=null;left=Math.max(0,left-(performance.now()-t0))}}else if(id===null)go()};
+ sleepWait.add(w);if(!gamePaused)go()});
 async function note(t){const g=gid,e=$('nt'),nm0=t==='OYNANACAK HAMLE YOK';if(nm0){noteActive=true;kick()}e.classList.remove('rematch');e.textContent=t;e.classList.add('on');await sleep(1700);if(g!==gid)return;e.classList.remove('on');if(nm0){noteActive=false;statusText=''}await sleep(250)}
 async function rematchNotice(st){const g=gid,e=$('nt'),name=mode==='cpu'?(st===0?'SİZ':'PC'):(st===0?'BEYAZ':'SİYAH');noteActive=true;statusText='';e.textContent='Tavla kapanmadığı için\nyeni partiye '+name+(st===0&&mode==='cpu'?' başlarsınız.':' başlar.');e.classList.add('rematch','on');kick();await sleep(1500);if(g!==gid)return;e.classList.remove('on');noteActive=false;statusText='';
  /* Kutu stili, solma bitmeden (0,25 sn) kaldırılmaz; aksi hâlde metin kısa süre arka plansız tek satır görünür. */
@@ -752,11 +764,11 @@ cv.addEventListener('pointerdown',e=>{if(phase!=='move'||busy||isCpu())return;
  if(sel!==null&&dests&&dests.has(h)){play(dests.get(h));return}
  if(froms&&froms.has(h)){sel=h;dests=paths(h)}else{sel=null;dests=null}
  kick()});
-function modal(html,cl,cls,lb){canClose=!!cl;const card=$('card');card.className=cls||'';card.setAttribute('aria-label',lb||'Tavla');card.innerHTML=html;$('ov').hidden=false}
-function closeM(){$('ov').hidden=true;canClose=false}
+function modal(html,cl,cls,lb){setGamePaused(true);canClose=!!cl;const card=$('card');card.className=cls||'';card.setAttribute('aria-label',lb||'Tavla');card.innerHTML=html;$('ov').hidden=false}
+function closeM(){$('ov').hidden=true;canClose=false;setGamePaused(false)}
 const BGM_TRACKS=['../aud/klsk1.mp3','../aud/klsk2.mp3','../aud/trk1.mp3','../aud/trk2.mp3'];
 const BGM_VOL=0.30;
-let bgmIdx=E.secureRandInt(BGM_TRACKS.length),bgmOn=false,bgmAud=null;
+let bgmIdx=E.secureRandInt(BGM_TRACKS.length),bgmOn=false,bgmAud=null,bgmSeq=0,bgmTries=0,bgmFailedSeq=-1,bgmSelfPause=false,bgmHiddenPause=false,bgmFresh=false;
 function bgmIcon(on){
  return '<svg viewBox="0 0 24 24" aria-hidden="true">'
   +'<path d="M9 17.5a2.5 2.5 0 1 1-1.5-2.3V6.5l10-2v8.7a2.5 2.5 0 1 1-1.5-2.3V7.3l-7 1.4v8.8z" fill="#20160a"/>'
@@ -773,23 +785,39 @@ function syncBgmBtns(){
   b.title=lb;
  });
 }
+/* Çalma durumunu tek yerden yönetir. bgmOn "kullanıcı müziği açtı" demektir; gerçek çalma durumuyla pause olayı üzerinden eşitlenir. */
+function bgmPause(a){if(!a.paused){bgmSelfPause=true;a.pause()}}
+function bgmFail(a){
+ // Parça açılamadı (eksik/bozuk dosya): hepsi başarısız olana kadar sıradakine geç.
+ if(!bgmOn||bgmFailedSeq===bgmSeq)return;
+ bgmFailedSeq=bgmSeq;
+ if(++bgmTries>=BGM_TRACKS.length){bgmTries=0;bgmOn=false;syncBgmBtns();return}
+ bgmStart(a,(bgmIdx+1)%BGM_TRACKS.length);
+}
+function bgmPlay(a){
+ const seq=++bgmSeq;a.volume=BGM_VOL;
+ const p=a.play();
+ if(p&&p.catch)p.catch(e=>{
+  if(seq!==bgmSeq||!bgmOn)return;                       // araya yeni bir işlem girdi
+  if(e&&e.name==='AbortError')return;                   // pause/load ile kesildi, hata değil
+  if(e&&e.name==='NotAllowedError'){bgmOn=false;bgmTries=0;syncBgmBtns();return}   // tarayıcı izin vermedi
+  bgmFail(a);
+ });
+}
+function bgmStart(a,i){bgmIdx=i;a.src=BGM_TRACKS[i];bgmPlay(a)}
 function ensureBgm(){
  if(bgmAud)return bgmAud;
  const a=new Audio(BGM_TRACKS[bgmIdx]);
  a.preload='auto';
  a.volume=BGM_VOL;
- a.addEventListener('ended',()=>{
-  if(!bgmOn)return;
-  bgmIdx=(bgmIdx+1)%BGM_TRACKS.length;
-  a.src=BGM_TRACKS[bgmIdx];
-  a.currentTime=0;
-  a.volume=BGM_VOL;
-  a.play().catch(()=>{bgmOn=false;syncBgmBtns()});
- });
- a.addEventListener('error',()=>{
-  if(!bgmOn)return;
-  bgmIdx=(bgmIdx+1)%BGM_TRACKS.length;
-  a.src=BGM_TRACKS[bgmIdx];
+ a.addEventListener('playing',()=>{bgmTries=0});
+ a.addEventListener('ended',()=>{if(bgmOn)bgmStart(a,(bgmIdx+1)%BGM_TRACKS.length)});
+ a.addEventListener('error',()=>{if(bgmOn)bgmFail(a)});
+ // Dışarıdan duraklatma (arama, başka uygulamanın ses odağı vb.): düğme gerçek durumu göstersin.
+ a.addEventListener('pause',()=>{
+  if(bgmSelfPause){bgmSelfPause=false;return}
+  if(!bgmOn||a.ended||bgmHiddenPause)return;
+  bgmOn=false;syncBgmBtns();
  });
  bgmAud=a;
  return a;
@@ -797,22 +825,24 @@ function ensureBgm(){
 function toggleBgm(){
  const a=ensureBgm();
  if(bgmOn){
-  bgmOn=false;
-  a.pause();
-  try{a.currentTime=0}catch(e){}
-  bgmIdx=(bgmIdx+1)%BGM_TRACKS.length;
-  a.src=BGM_TRACKS[bgmIdx];
-  a.load();
+  bgmOn=false;bgmHiddenPause=false;bgmSeq++;
+  bgmPause(a);
+  // Sıradaki parçayı hemen indirmemek için yalnızca işaretlenir; src, müzik yeniden açılınca değişir.
+  bgmIdx=(bgmIdx+1)%BGM_TRACKS.length;bgmFresh=true;
   syncBgmBtns();
  }else{
-  bgmOn=true;
-  a.volume=BGM_VOL;
+  bgmOn=true;bgmTries=0;
   syncBgmBtns();
-  const p=a.play();
-  if(p&&p.catch)p.catch(()=>{bgmOn=false;syncBgmBtns()});
+  if(bgmFresh||a.error){bgmFresh=false;bgmStart(a,bgmIdx)}else bgmPlay(a);
  }
 }
-function menu(){pm=mode;pl=level;pt=target;modal('<div class="menu-layout"><div class="menu-intro"><div class="h">TAVLA</div><p>Oyun ayarları</p></div><div class="menu-options"><div class="menu-row"><p>Oyun türü</p><div class="seg" id="gm"><button data-m="cpu"'+(pm==='cpu'?' class="on"':'')+'>Bilgisayara karşı</button><button data-m="two"'+(pm==='two'?' class="on"':'')+'>İki kişilik</button></div></div><div class="menu-row" id="gl"'+(pm==='cpu'?'':' hidden')+'><p>Seviye</p><div class="seg" id="gv">'+['Kolay','Orta','Zor'].map((x,i)=>'<button data-l="'+i+'"'+(pl===i?' class="on"':'')+'>'+x+'</button>').join('')+'</div></div><div class="menu-row"><p>Parti</p><div class="seg" id="gt">'+[1,3,5].map(t=>'<button data-t="'+t+'"'+(pt===t?' class="on"':'')+'>'+(t===1?'Tek oyun':t+"'te biter")+'</button>').join('')+'</div></div><div class="menu-actions"><button type="button" class="bgm-btn" id="bgmMenu" aria-label="Müziği aç"></button><button class="go" id="go">BAŞLA</button>'+(phase!=='menu'&&phase!=='over'?'<button class="go" id="cl">VAZGEÇ</button>':'')+'</div></div></div>',phase!=='menu'&&phase!=='over','menu-card','Oyun ayarları');syncBgmBtns()}
+/* Sekme arka plana geçince müzik durur, geri dönünce (açıksa) devam eder. */
+document.addEventListener('visibilitychange',()=>{
+ const a=bgmAud;if(!a)return;
+ if(document.hidden){if(bgmOn&&!a.paused){bgmHiddenPause=true;bgmPause(a)}}
+ else if(bgmHiddenPause){bgmHiddenPause=false;if(bgmOn)bgmPlay(a)}
+});
+function menu(){pm=mode;pl=level;pt=target;modal('<div class="menu-layout"><div class="menu-intro"><div class="h">TAVLA</div><p>Oyun ayarları</p></div><div class="menu-options"><div class="menu-row"><p>Oyun türü</p><div class="seg" id="gm"><button data-m="cpu"'+(pm==='cpu'?' class="on"':'')+'>Bilgisayara karşı</button><button data-m="two"'+(pm==='two'?' class="on"':'')+'>İki kişilik</button></div></div><div class="menu-row" id="gl"'+(pm==='cpu'?'':' hidden')+'><p>Seviye</p><div class="seg" id="gv">'+['Kolay','Orta','Zor'].map((x,i)=>'<button data-l="'+i+'"'+(pl===i?' class="on"':'')+'>'+x+'</button>').join('')+'</div></div><div class="menu-row"><p>Parti</p><div class="seg" id="gt">'+[1,3,5].map(t=>'<button data-t="'+t+'"'+(pt===t?' class="on"':'')+'>'+(t===1?'Tek oyun':t+"'te biter")+'</button>').join('')+'</div></div>'+(phase!=='menu'&&phase!=='over'?'<p class="menu-warn">BAŞLA\'ya basarsanız mevcut oyun ve parti skoru kaybolur.</p>':'')+'<div class="menu-actions"><button type="button" class="bgm-btn" id="bgmMenu" aria-label="Müziği aç"></button><button class="go" id="go">BAŞLA</button>'+(phase!=='menu'&&phase!=='over'?'<button class="go" id="cl">VAZGEÇ</button>':'')+'</div></div></div>',phase!=='menu'&&phase!=='over','menu-card','Oyun ayarları');syncBgmBtns()}
 let rp=0,pm='cpu',pl=1,pt=1;
 function rPage(i){const p=[...document.querySelectorAll('#card .pg')];rp=Math.max(0,Math.min(p.length-1,i));p.forEach((x,k)=>x.classList.toggle('on',k===rp));document.querySelectorAll('#card .rdots span').forEach((x,k)=>x.classList.toggle('on',k===rp));$('rP').disabled=rp===0;$('rN').disabled=rp===p.length-1}
 function rules(){
@@ -844,7 +874,7 @@ $('ov').addEventListener('click',e=>{const b=e.target.closest('button');
  if(b.id==='go'){const starter=partyDone?partyDone.winner:undefined;partyDone=null;mode=pm;level=pl;target=pt;match=E.newMatch(target);closeM();startGame(starter,starter!==undefined)}
  else if(b.id==='mn'){menu()}
  else if(b.id==='nx'){closeM();startGame(lw,false)}
- else if(b.id==='newYes'){menu()}else if(b.id==='newNo'){closeM()}
+ 
  else if(b.id==='acceptSuggestion'){const sg=pendingSuggestion;hideSug();closeM();if(sg)end(sg.winner,sg.points)}else if(b.id==='rejectSuggestion'){closeM()}else if(b.id==='cl'){closeM()}});
 (function(){let x0=null;const c=$('card');c.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});c.addEventListener('touchend',e=>{if(x0===null||!$('rP'))return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>40)rPage(rp+(d<0?1:-1))},{passive:true})})();
 const blurAct=()=>{const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur()};
@@ -856,8 +886,7 @@ document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return
   blurAct();return}
  if((e.key==='f'||e.key==='F')&&fsOK){e.preventDefault();fsToggle();blurAct()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)setTimeout(()=>{if(b.isConnected&&document.activeElement===b)b.blur()},0)});
-function newGameClick(){if(phase==='menu'||phase==='over'){menu();return}
- modal('<div class="h">Oyun sürüyor</div><p>Yeni oyun başlatılırsa mevcut oyun ve parti skoru kaybolacak.</p><div class="menu-actions"><button class="go wide" id="newYes">YENİ OYUN BAŞLAT</button><button class="go wide" id="newNo">OYUNA DÖN</button></div>',true,'warn-card','Uyarı')}
+function newGameClick(){menu()}
 $('new').onclick=newGameClick;$('rules').onclick=rules;$('bgmSide').onclick=toggleBgm;syncBgmBtns();
 const fsb=$('fs'),fsOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 let fsSym=false;
