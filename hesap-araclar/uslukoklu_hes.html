@@ -469,15 +469,41 @@ function isInt(x) { return Number.isFinite(x) && Math.round(x) === x; }
 
 // Sayıyı güzel yaz: tam sayıysa tam, değilse en fazla 6 basamak
 function fmtN(x) {
-  if (isInt(x)) return x.toString();
-  return parseFloat(x.toFixed(6)).toString();
+  if (isInt(x)) return Math.abs(x) < 1e21 ? x.toString() : sciTex(x);
+  const ax = Math.abs(x);
+  if (ax !== 0 && ax < 1e-6) return sciTex(x);   // toFixed(6) bunları "0" yapardı
+  return parseFloat(x.toFixed(6)).toString().replace('.', '{,}');
+}
+
+// a × 10^n biçiminde LaTeX (1e+21 / 5e-7 gibi JS gösterimi yerine)
+function sciTex(x) {
+  const [m, e] = x.toExponential(5).split('e');
+  return `${String(parseFloat(m)).replace('.', '{,}')} \\times 10^{${parseInt(e, 10)}}`;
+}
+
+// a^n değerini metne çevirir. Tam sayı taban ve üs için BigInt ile KESİN sonuç verir
+// (kayan noktalı Math.pow 2^53'ten büyük tam sayıları yuvarlar: 7^20 → ...000 yerine ...001).
+// 300 basamaktan büyük sonuçlar yaklaşık bilimsel gösterimle yazılır.
+function powStr(a, n) {
+  if (Number.isInteger(a) && Number.isInteger(n) && n >= 0) {
+    if (a === 0) return n === 0 ? '1' : '0';
+    const digits = n * Math.log10(Math.abs(a));
+    if (digits <= 300) return (BigInt(a) ** BigInt(n)).toString();
+    const e = Math.floor(digits);
+    const mant = Math.pow(10, digits - e);
+    const sign = (a < 0 && n % 2 !== 0) ? '-' : '';
+    return `\\approx ${sign}${String(parseFloat(mant.toFixed(4))).replace('.', '{,}')} \\times 10^{${e}}`;
+  }
+  const v = Math.pow(a, n);
+  if (!isFinite(v)) return '\\text{çok büyük}';
+  return fmtN(v);
 }
 
 // Negatif üslü ifadeleri kesir olarak, pozitif/sıfır üslü ifadeleri normal biçimde döndürür
 function fmtPow(a, exp) {
-  if (exp >= 0) return fmtN(Math.pow(a, exp));
-  const denom = Math.pow(a, -exp);
-  return `\\dfrac{1}{${fmtN(denom)}}`;
+  if (a === 0 && exp < 0) return '\\text{tanımsız}';     // 0'ın negatif kuvveti: 0'a bölme
+  if (exp >= 0) return powStr(a, exp);
+  return `\\dfrac{1}{${powStr(a, -exp)}}`;
 }
 
 // Üs yazımı için üst indis karakterleri (görsel)
@@ -626,8 +652,10 @@ function usHesapla() {
   const a = parseFloat(document.getElementById('us-taban').value);
   const n = parseInt(document.getElementById('us-ust').value);
   if (!isFinite(a) || !isFinite(n)) { el.style.display='none'; return; }
+  // (−3)² ile −3² farklıdır: negatif taban parantez içinde, ondalık virgülle yazılır
+  const aD = a < 0 ? `(${trFmt(a)})` : trFmt(a);
 
-  let steps = `<div class="step"><strong>Verilen:</strong> \\(${a}^{${n}}\\)</div>`;
+  let steps = `<div class="step"><strong>Verilen:</strong> \\(${aD}^{${n}}\\)</div>`;
 
   if (n === 0) {
     // ── Sıfır üs ──
@@ -635,26 +663,28 @@ function usHesapla() {
       steps += `<div class="step" style="color:var(--accent2)">⚠️ \\(0^0\\) tanımsızdır.</div>`;
     } else {
       steps += `<div class="step"><strong>Sıfır Üs Kuralı:</strong> \\(a^0 = 1\\)</div>`;
-      steps += `<div class="step">\\(${a}^{0} = 1\\)</div>`;
+      steps += `<div class="step">\\(${aD}^{0} = 1\\)</div>`;
       steps += `<div class="step" style="font-size:0.78rem;color:var(--text-dim)">Sıfır hariç her sayının sıfırıncı kuvveti 1'e eşittir.</div>`;
     }
   } else if (n < 0) {
     // ── Negatif üs ──
     const posN = -n;
-    const payda = Math.pow(a, posN);
-    steps += `<div class="step"><strong>Negatif Üs Kuralı:</strong> \\(a^{-n} = \\dfrac{1}{a^n}\\)</div>`;
-    steps += `<div class="step">\\(${a}^{${n}} = \\dfrac{1}{${a}^{${posN}}} = \\dfrac{1}{${fmtN(payda)}}\\)</div>`;
-    steps += `<div class="step"><strong>Sonuç:</strong> \\(${fmtPow(a, n)}\\)</div>`;
+    if (a === 0) {
+      steps += `<div class="step" style="color:var(--accent2)">⚠️ 0 sayısının negatif kuvveti tanımsızdır (0'a bölme olur).</div>`;
+    } else {
+      steps += `<div class="step"><strong>Negatif Üs Kuralı:</strong> \\(a^{-n} = \\dfrac{1}{a^n}\\)</div>`;
+      steps += `<div class="step">\\(${aD}^{${n}} = \\dfrac{1}{${aD}^{${posN}}} = \\dfrac{1}{${powStr(a, posN)}}\\)</div>`;
+      steps += `<div class="step"><strong>Sonuç:</strong> \\(${fmtPow(a, n)}\\)</div>`;
+    }
   } else {
     // ── Pozitif üs ──
-    const sonuc = Math.pow(a, n);
     if (n === 1) {
       steps += `<div class="step">Herhangi bir sayının 1. kuvveti kendisidir.</div>`;
     } else if (n <= 8) {
-      const acilim = Array(n).fill(a).join(' \\cdot ');
+      const acilim = Array(n).fill(aD).join(' \\cdot ');
       steps += `<div class="step">\\(= ${acilim}\\)</div>`;
     }
-    steps += `<div class="step"><strong>Sonuç:</strong> \\(${a}^{${n}} = ${fmtN(sonuc)}\\)</div>`;
+    steps += `<div class="step"><strong>Sonuç:</strong> \\(${aD}^{${n}} = ${powStr(a, n)}\\)</div>`;
   }
 
   el.innerHTML = steps;
@@ -670,16 +700,17 @@ function kuralGoster() {
   const m = parseInt(document.getElementById('kural-m').value);
   const n = parseInt(document.getElementById('kural-n').value);
   if (!isFinite(a) || !isFinite(m) || !isFinite(n)) { el.style.display='none'; return; }
+  const aD = a < 0 ? `(${trFmt(a)})` : trFmt(a);
 
   const steps = `
 <div class="step"><strong>Çarpma Kuralı:</strong> \\(a^m \\cdot a^n = a^{m+n}\\)</div>
-<div class="step">\\(${a}^{${m}} \\cdot ${a}^{${n}} = ${a}^{${m}+${n}} = ${a}^{${m+n}} = ${fmtPow(a,m+n)}\\)</div>
+<div class="step">\\(${aD}^{${m}} \\cdot ${aD}^{${n}} = ${aD}^{${m}+${n}} = ${aD}^{${m+n}} = ${fmtPow(a,m+n)}\\)</div>
 <div class="step">Doğrulama: \\(${fmtPow(a,m)} \\cdot ${fmtPow(a,n)} = ${fmtPow(a,m+n)}\\) ✓</div>
 <div class="step" style="margin-top:8px"><strong>Bölme Kuralı:</strong> \\(a^m \\div a^n = a^{m-n}\\)</div>
-<div class="step">\\(${a}^{${m}} \\div ${a}^{${n}} = ${a}^{${m}-${n}} = ${a}^{${m-n}} = ${fmtPow(a,m-n)}\\)</div>
+<div class="step">\\(${aD}^{${m}} \\div ${aD}^{${n}} = ${aD}^{${m}-${n}} = ${aD}^{${m-n}} = ${fmtPow(a,m-n)}\\)</div>
 <div class="step">Doğrulama: \\(${fmtPow(a,m)} \\div ${fmtPow(a,n)} = ${fmtPow(a,m-n)}\\) ✓</div>
 <div class="step" style="margin-top:8px"><strong>Üs Alma Kuralı:</strong> \\((a^m)^n = a^{m \\cdot n}\\)</div>
-<div class="step">\\((${a}^{${m}})^{${n}} = ${a}^{${m} \\cdot ${n}} = ${a}^{${m*n}} = ${fmtPow(a,m*n)}\\)</div>`;
+<div class="step">\\((${aD}^{${m}})^{${n}} = ${aD}^{${m} \\cdot ${n}} = ${aD}^{${m*n}} = ${fmtPow(a,m*n)}\\)</div>`;
 
   el.innerHTML = steps;
   el.style.display = 'block';
@@ -697,9 +728,11 @@ function bilimselGoster() {
   }
 
   // a × 10^n bul
-  const exp = Math.floor(Math.log10(val));
-  const a = val / Math.pow(10, exp);
-  const aRounded = parseFloat(a.toFixed(10));
+  // toExponential, mantis yuvarlanıp 10'a ulaştığında (9,99999999 → 1 × 10¹) üssü kendisi düzeltir;
+  // eski kod "10 × 10⁰" yazıp "1 ≤ 10 < 10 ✓" diyordu.
+  const parcalar = val.toExponential(6).split('e');
+  const exp = parseInt(parcalar[1], 10);
+  const aRounded = parseFloat(parcalar[0]);
 
   let tip = '';
   if (exp >= 6) tip = 'Çok büyük pozitif sayı';
@@ -709,7 +742,7 @@ function bilimselGoster() {
   // Tam sayı veya virgüllü gösterim
   const aStr = parseFloat(aRounded.toFixed(6)).toString().replace('.', '{,}');
 
-  let steps = `<div class="step"><strong>Verilen:</strong> \\(${val.toLocaleString('tr-TR')}\\)</div>`;
+  let steps = `<div class="step"><strong>Verilen:</strong> \\(${val.toLocaleString('tr-TR', {maximumFractionDigits: 20})}\\)</div>`;
   steps += `<div class="step"><strong>Tür:</strong> ${tip}</div>`;
   steps += `<div class="step">Virgülü ${Math.abs(exp)} basamak ${exp >= 0 ? 'sola' : 'sağa'} kaydır.</div>`;
   steps += `<div class="step"><strong>Bilimsel Gösterim:</strong> \\(${aStr} \\times 10^{${exp}}\\)</div>`;
@@ -727,6 +760,11 @@ function sadele() {
   const N = parseInt(document.getElementById('sad-sayi').value);
   const deg = parseInt(document.getElementById('sad-derece').value);
   if (!isFinite(N) || N < 0) { el.style.display='none'; return; }
+  if (N > Number.MAX_SAFE_INTEGER) {
+    el.innerHTML = `<div class="step" style="color:var(--accent2)">⚠️ Bu araç 9.007.199.254.740.991'e (2⁵³ − 1) kadar olan sayılarla kesin sonuç verir; daha büyük sayılarda kayan nokta yuvarlaması sonucu bozar.</div>`;
+    el.style.display = 'block';
+    return;
+  }
 
   const f = primeFactors(N);
   const fStr = Object.entries(f).map(([p,e]) => e===1 ? p : `${p}^{${e}}`).join(' \\cdot ');
@@ -781,8 +819,9 @@ function katsayiIcine() {
   if (!isFinite(a)||!isFinite(b)||a<1||b<1) { el.style.display='none'; return; }
 
   const rootSym = deg === 2 ? '\\sqrt' : '\\sqrt[3]';
-  const apow = Math.pow(a, deg);
-  const result = apow * b;
+  // BigInt: a^deg·b, 2^53'ü aşınca (ör. 1e24) "1e+24" yazılmasın ve rakamlar yuvarlanmasın
+  const apow = (BigInt(a) ** BigInt(deg)).toString();
+  const result = (BigInt(a) ** BigInt(deg) * BigInt(b)).toString();
 
   let steps = `<div class="step"><strong>Verilen:</strong> \\(${a}${rootSym}{${b}}\\)</div>`;
   steps += `<div class="step">Katsayı \\(${a}\\) kök içine alınır: \\(a^{${deg}} \\cdot b\\) kök altına yazılır.</div>`;
@@ -836,6 +875,13 @@ function kokHesapla() {
   }
 
   const rootSym = deg === 2 ? '\\sqrt' : '\\sqrt[3]';
+  // 2^53'ten büyük sayılar kayan noktada kesin temsil edilemez: anlamsız sonuç yerine uyarı ver
+  const ondalikBasamak = raw.includes('.') ? raw.split('.')[1].length : 0;
+  if (ondalikBasamak > 9 || Math.round(N * Math.pow(10, ondalikBasamak)) > Number.MAX_SAFE_INTEGER) {
+    el.innerHTML = `<div class="step" style="color:var(--accent2)">⚠️ Bu araç 9.007.199.254.740.991'e (2⁵³ − 1) kadar olan sayılarla kesin sonuç verir (ondalık sayılarda en fazla 9 ondalık basamak).</div>`;
+    el.style.display = 'block';
+    return;
+  }
   const nDisp   = trFmt(N);
   let steps = `<div class="step"><strong>Verilen:</strong> \\(${rootSym}{${nDisp}}\\)</div>`;
 
@@ -851,6 +897,44 @@ function kokHesapla() {
 
   if (isDecimal) {
     const decCount = raw.split('.')[1].length;
+    if (decCount > 9) {
+      el.innerHTML = `<div class="step" style="color:var(--accent2)">⚠️ En fazla 9 ondalık basamak girilebilir.</div>`;
+      el.style.display = 'block';
+      mjRender(el);
+      return;
+    }
+
+    // ── ONDALIK SAYININ KÜP KÖKÜ ──────────────────────────────────────────
+    // (Önceden küp kök seçiliyken ondalık sayıda KARE kök adımları uygulanıyordu.)
+    if (deg === 3) {
+      const k    = Math.ceil(decCount / 3);          // paydayı tam küp yapmak için 10^(3k)
+      const d3   = 3 * k;
+      const den  = Math.pow(10, k);                  // ∛(10^(3k)) = 10^k
+      const P    = Math.round(N * Math.pow(10, decCount)) * Math.pow(10, d3 - decCount);
+      const Q    = Math.pow(10, d3);
+      steps += `<div class="step">\\(${nDisp} = \\dfrac{${P}}{${Q}}\\)</div>`;
+      steps += `<div class="step">\\(= \\dfrac{\\sqrt[3]{${P}}}{\\sqrt[3]{${Q}}} = \\dfrac{\\sqrt[3]{${P}}}{${den}}\\)</div>`;
+      if (P === 0) {
+        steps += `<div class="step"><strong>Sonuç:</strong> \\(0\\)</div>`;
+      } else {
+        const {out, inn} = simplifyRoot3(P);
+        if (inn === 1) {
+          steps += `<div class="step">\\(\\sqrt[3]{${P}} = ${out}\\)</div>`;
+          steps += `<div class="step">\\(= \\dfrac{${out}}{${den}}\\)</div>`;
+          steps += `<div class="step"><strong>Sonuç:</strong> \\(${trFmt(out / den)}\\)</div>`;
+        } else {
+          const g    = gcd(out, den);
+          const numS = (out / g === 1) ? `\\sqrt[3]{${inn}}` : `${out / g}\\sqrt[3]{${inn}}`;
+          const denS = den / g;
+          steps += `<div class="step">\\(\\sqrt[3]{${P}} = ${out === 1 ? '' : out}\\sqrt[3]{${inn}}\\)</div>`;
+          steps += `<div class="step"><strong>Sonuç:</strong> \\(${denS === 1 ? numS : `\\dfrac{${numS}}{${denS}}`}\\)</div>`;
+        }
+      }
+      el.innerHTML = steps;
+      el.style.display = 'block';
+      mjRender(el);
+      return;
+    }
     const qRaw    = Math.pow(10, decCount);
     const pRaw    = Math.round(N * qRaw);
 
@@ -1015,6 +1099,11 @@ function kuralDorula() {
   const a  = parseInt(document.getElementById('kdor-a').value);
   const b  = parseInt(document.getElementById('kdor-b').value);
   if (!isFinite(a)||!isFinite(b)||a<1||b<1) { el.style.display='none'; return; }
+  if (a * b > Number.MAX_SAFE_INTEGER) {
+    el.innerHTML = `<div class="step" style="color:var(--accent2)">⚠️ Bu araç 9.007.199.254.740.991'e (2⁵³ − 1) kadar olan sayılarla kesin sonuç verir; daha büyük sayılarda kayan nokta yuvarlaması sonucu bozar.</div>`;
+    el.style.display = 'block';
+    return;
+  }
 
   // Yardımcı: a√b string
   function rs(out, inn) {
