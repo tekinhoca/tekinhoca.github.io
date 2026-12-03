@@ -274,11 +274,8 @@ function parseFormatted(input){
    TEMEL SAYI TESTLERİ (her iki modülde de kullanılır)
    ════════════════════════════════════════════════════════════ */
 const kareler=[0,1,4,9,16,25,36,49,64,81];
-/* Not: taban 10'da mutsuz sayıların tamamı tek ve aynı döngüye (4→16→37→58→89→145→42→20→4) girer.
-   Bu nedenle "görülen değerler" kümesi tutmaya gerek yoktur; n=1 (mutlu) veya n=4 (mutsuz döngüsü)
-   görülene kadar iterasyon yeterlidir. Bu, büyük aralık taramalarında kayda değer bir hız kazancı sağlar. */
 function mutluMu(sayi){
-  if(!(sayi>=1)) return false;   // 0 ve negatifler: sonsuz döngüyü önle
+  if(!(sayi>=1)) return false;
   let n=sayi;
   while(n!==1 && n!==4){
     let toplam=0, t=n;
@@ -353,7 +350,7 @@ function tribonacciUyesiMi(n, limit){
   return false;
 }
 function lucasUyesiMi(n, limit){
-  if(n===1) return true;   // Lucas dizisi 2, 1, 3, 4, 7, … : ilk terim 2 olduğu için 1 döngüde atlanıyordu
+  if(n===1) return true;
   let a=2,b=1;
   while(a<=(limit||n)){ if(a===n) return true; const t=a+b; a=b; b=t; }
   return false;
@@ -376,7 +373,7 @@ const KUME_TANIMLARI = {
     ['Münchhausen Sayı','Her rakamının kendi kuvvetine yükseltilmiş hâlinin toplamı kendisine eşit olan sayılardır.']
   ],
   asal:[
-    ['Asal Sayı','1\'den ve kendisinden başka pozitif böleni olmayan, 1\'den büyük sayılardır.'],
+    ['Asal Sayı','1\'den ve kendisinden başka pozitif böleni olmayan, 1\'den büyük doğal sayılardır. Tüm asal sayıların İKİ TANE böleni vardır.'],
     ['Mersenne Asal','2<sup>p</sup> − 1 biçiminde yazılabilen asal sayılardır.']
   ],
   dizi:[
@@ -442,11 +439,6 @@ document.querySelectorAll('.main-tab').forEach(tab=>{
    ORTAK: SONUÇ AKORDEONU ÇİZİMİ
    ════════════════════════════════════════════════════════════ */
 let accIdCounter=0;
-/**
- * opts.defaultOpen  : grup ilk oluşturulduğunda açık gelsin mi
- * opts.singleOpen   : true ise bu container içinde aynı anda yalnızca bir grup açık kalır
- *                     (bir grup açılınca diğerleri otomatik kapanır)
- */
 function accGroupAc(containerEl, key, bodyHtml, opts){
   opts = opts || {};
   const id = 'acc-'+(accIdCounter++);
@@ -473,8 +465,6 @@ function accGroupAc(containerEl, key, bodyHtml, opts){
     }
     this.classList.toggle('open', yeniDurum);
     body.classList.toggle('open', yeniDurum);
-    // İstatistik panelindeki basamak dağılımı tablosu açıksa, herhangi bir kategori
-    // başlığına tıklandığında bu da otomatik kapansın (panel altında gizli kalmasın).
     const tabloHead = document.getElementById('tablo-acc-head');
     const tabloBody = document.getElementById('tablo-acc-body');
     if(tabloHead && tabloBody){
@@ -557,7 +547,6 @@ function analizTekli(){
     detay: mun ? `Her rakamının kendi kuvvetine yükseltilmiş hâlinin toplamı ${trNum(n)}'e eşittir.`
                : `Her rakamının kendi kuvvetine yükseltilmiş hâlinin toplamı ${trNum(n)}'e eşit değildir.`});
 
-  // Mükemmel (ağır)
   if(agirUygun){
     const bt = bolenToplami(n);
     const mukemmel = bt.sum===n && n>1;
@@ -571,8 +560,10 @@ function analizTekli(){
   // ── ASAL TEMELLİ ──
   if(agirUygun){
     const asal = asalMi(n);
-    kategoriler.asal.push({ad:'Asal Sayı', ok:asal,
-      detay: asal ? `${trNum(n)}, 1 ve kendisinden başka pozitif böleni olmayan bir sayıdır.` : `${trNum(n)} sayısının 1 ve kendisi dışında en az bir böleni vardır.`});
+    const asalDetay = asal
+      ? `${trNum(n)}, 1 ve kendisinden başka pozitif böleni olmayan bir sayıdır.`
+      : (n===1 ? '1 sayısının SADECE bir tane böleni olduğu için asal değildir.' : `${trNum(n)} sayısının 1 ve kendisi dışında en az bir böleni vardır.`);
+    kategoriler.asal.push({ad:'Asal Sayı', ok:asal, detay: asalDetay});
 
     const p = mersenneUsBul(n);
     let mersenne=false;
@@ -660,7 +651,7 @@ const MUKEMMEL_SAYILAR = [6,28,496,8128,33550336];
 attachThousandsFormatter(document.getElementById('aralik-start'));
 attachThousandsFormatter(document.getElementById('aralik-end'));
 
-let aralikDurum = null; // aktif tarama durumu (iptal / devam)
+let aralikDurum = null;
 
 function aralikHata(msg){
   const box=document.getElementById('aralik-error');
@@ -684,8 +675,6 @@ document.getElementById('aralik-cancel-btn').addEventListener('click', ()=>{
   if(aralikDurum) aralikDurum.iptal=true;
 });
 
-/* Bir küme radyo düğmesiyle seçilir seçilmez, ekstra bir düğmeye tıklamaya gerek kalmadan
-   istatistikler otomatik güncellensin (delegasyonla; akordeon her taramada yeniden çizildiği için) */
 document.getElementById('aralik-result').addEventListener('change', function(e){
   if(e.target && e.target.name==='kumeSecimi'){
     ekIstatistikGoster();
@@ -803,7 +792,6 @@ function hazirlikYapVeBasla(start, end, zamanBaslangic){
   const sek = sekilselDizileriUret(end);
   const mukemmelSet = new Set(MUKEMMEL_SAYILAR.filter(x=>x<=end));
 
-  // Narsistik (Armstrong) testi için d^len tablosu (len=1..9, d=0..9) — Math.pow'u döngü içinden çıkarır
   const narsPow = [null];
   for(let len=1; len<=9; len++){
     const row=new Array(10);
@@ -830,12 +818,9 @@ function parcaIsle(){
 
   const {end, sonuclar, sieve, mersenneSet, fibSet, tribSet, lucasSet, sek, mukemmelSet} = aralikDurum;
   const chunkEnd = Math.min(aralikDurum.currentN+CHUNK_SIZE-1, end);
-
-  // Rakam tabanlı kümeler için n^d değerlerini önceden hesapla (len=1..8, basamak=0..9)
   const narsPow = aralikDurum.narsPow;
 
   for(let n=aralikDurum.currentN; n<=chunkEnd; n++){
-    // ── Tek geçişte rakamları çıkar: mutlu, narsistik, harshad, münchhausen, palindrom ortak kullanır ──
     const s = ''+n;
     const len = s.length;
     const pow = narsPow[len];
@@ -854,7 +839,7 @@ function parcaIsle(){
       for(let i=0,j=len-1;i<j;i++,j--){ if(s.charCodeAt(i)!==s.charCodeAt(j)){ palindrom=false; break; } }
       if(palindrom) sonuclar.palindrom.push(n);
     } else {
-      sonuclar.palindrom.push(n); // tek basamaklı sayılar her zaman palindromdur
+      sonuclar.palindrom.push(n);
     }
 
     if(mutluMu(n)) sonuclar.mutlu.push(n);
@@ -952,11 +937,6 @@ function ekIstatistikGoster(){
   let ilkN = liste.slice(0,20);
   let ilkNBaslik = `İlk ${ilkN.length} eleman`;
 
-  // Lucas dizisinin gerçek terim sırası 2,1,3,4,7,... şeklindedir (ilk iki terim küçükten
-  // büyüğe değil, tanım sırasına göre verilir). Aralık taraması değerleri küçükten büyüğe
-  // listelediği için, bu iki özel durumda (başlangıç 1 veya 2) gösterimi gerçek terim
-  // sırasına göre düzenliyoruz; başlangıç 3 veya daha büyükse mevcut sıralama zaten
-  // dizinin gerçek sırasıyla örtüştüğünden dokunmuyoruz.
   if(key==='lucas' && baslangic===1 && liste.length>=20){
     ilkN = liste.slice(0,20);
     const tmp=ilkN[0]; ilkN[0]=ilkN[1]; ilkN[1]=tmp;
@@ -966,9 +946,6 @@ function ekIstatistikGoster(){
     ilkNBaslik = `İlk ${ilkN.length} terim (dizinin gerçek sırasına göre)`;
   }
 
-  // Tribonacci dizisinin tanımı 0,0,1,1 ile başlar; bu araç farklı sayı değerlerini
-  // listelediğinden tekrarlanan 0 ve 1 normalde tek seferde görünür. Başlangıç 1 ise
-  // ve yeterli veri varsa, dizinin gerçek başlangıcını (tekrarlarla birlikte) gösteriyoruz.
   if(key==='tribonacci' && baslangic===1 && liste.length>=20){
     const ozel=[0,0,1,1];
     let x=0,y=1,z=1;
@@ -1023,3 +1000,4 @@ function ekIstatistikGoster(){
 </script>
 </body>
 </html>
+```[cite: 1]
