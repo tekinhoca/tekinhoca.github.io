@@ -325,99 +325,94 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     for (let a = 1; a <= 24; a++) { if (s.pts[a] > 0 && a > w) w = a; if (s.pts[a] < 0 && a < b) b = a; }
     return w > b;
   }
-  // Rakibin, mevcut tek pullardan hangilerine en az bir yasal tam tur dizisiyle
-  // ulaşabildiğini 21 farklı zar sonucu üzerinden hesaplar. Bu, vurmayı seçme
-  // olasılığı değil; ilgili zar sonucunda vurmanın yasal olarak mümkün olma olasılığıdır.
-  const AI_BUDGET = {};
-  function hitProbabilities(s, p, cache, deadline) {
-    const ck = sk(s) + '|hit|' + p;
-    if (cache && cache.has(ck)) return cache.get(ck);
-    const blots = [];
-    for (let a = 1; a <= 24; a++) if (s.pts[a] * (p ? -1 : 1) === 1) blots.push(a);
-    const probs = new Array(25).fill(0);
-    if (!blots.length) { if (cache) cache.set(ck, probs); return probs; }
-    const bitAt = new Map();
-    blots.forEach((a, i) => bitAt.set(a, 1 << i));
-    const allMask = (1 << blots.length) - 1, q = 1 - p;
-    try {
-    for (const [roll, weight] of ROLLS) {
-      if (deadline && Date.now() > deadline) throw AI_BUDGET;
-      const dice = E.diceFromRoll(roll), legalMemo = new Map(), seen = new Set();
-      let nodes = 0;
-      function visit(st, ds, mask) {
-        if ((++nodes & 63) === 0 && deadline && Date.now() > deadline) throw AI_BUDGET;
-        if (mask === allMask) return mask;
-        const stateKey = sk(st) + '#' + ds.slice().sort().join('') + '#' + mask;
-        if (seen.has(stateKey)) return 0;
-        seen.add(stateKey);
-        const moves = E.legalMoves(st, q, ds, legalMemo);
-        if (!moves.length) return mask;
-        let found = 0;
-        for (const m of moves) {
-          const nextMask = mask | (m.hit && bitAt.has(m.to) ? bitAt.get(m.to) : 0);
-          const nextDice = rm(ds, m.die);
-          found |= visit(E.applyMove(st, q, m), nextDice, nextMask);
-          if (found === allMask) break;
-        }
-        return found;
-      }
-      const possible = visit(s, dice, 0);
-      for (let i = 0; i < blots.length; i++) if (possible & (1 << i)) probs[blots[i]] += weight;
+
+  // ---- Aşama 1: kesin vurulma riski (21 zar, engelli yollar, bardaki taş) ----
+  const RX = [], RY = [], RW = [];
+  for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) { RX.push(a); RY.push(b); RW.push(a === b ? 1 : 2); }
+  const DIR = new Array(25).fill(0), PATHS = []; for (let g = 0; g <= 24; g++) PATHS.push([]);
+  for (let i = 0; i < 21; i++) {
+    const x = RX[i], y = RY[i], bit = 1 << i;
+    for (let g = 1; g <= 24; g++) {
+      if (x !== y) { if (x === g || y === g) DIR[g] |= bit; else if (x + y === g) PATHS[g].push({ bit: bit, p: [[x], [y]] }); }
+      else for (let k = 1; k <= 4; k++) if (k * x === g) { if (k === 1) DIR[g] |= bit; else { const pa = []; for (let j = 1; j < k; j++) pa.push(j * x); PATHS[g].push({ bit: bit, p: [pa] }); } }
     }
-    } catch (err) { if (err === AI_BUDGET) return null; throw err; }
-    for (const a of blots) probs[a] /= 36;
-    if (cache) cache.set(ck, probs);
-    return probs;
   }
+  function barMask(a, op, nb, q, dir, bk) {
+    let m = 0; const ent = x => q ? x : 25 - x;
+    for (let i = 0; i < 21; i++) {
+      const x = RX[i], y = RY[i], bit = 1 << i; let hit = false;
+      if (nb >= 2) hit = a === ent(x) || a === ent(y);
+      else if (x !== y) {
+        for (let t = 0; t < 2 && !hit; t++) {
+          const e = t ? y : x, r = t ? x : y, E = ent(e); if (bk[E]) continue;
+          if (E === a || E + dir * r === a) hit = true;
+          else for (let u = 0; u < op.length; u++) if ((a - op[u]) * dir === r) { hit = true; break; }
+        }
+      } else {
+        const E = ent(x);
+        if (!bk[E]) {
+          if (E === a) hit = true;
+          else {
+            for (let k = 1; k <= 3 && !hit; k++) { let ok = true; for (let j = 1; j < k; j++) if (bk[E + dir * j * x]) { ok = false; break; } if (ok && E + dir * k * x === a) hit = true; }
+            for (let u = 0; u < op.length && !hit; u++) { const g = (a - op[u]) * dir; if (g > 0 && g % x === 0 && g / x <= 3) { let ok = true; for (let j = 1; j < g / x; j++) if (bk[op[u] + dir * j * x]) { ok = false; break; } if (ok) hit = true; } }
+          }
+        }
+      }
+      if (hit) m |= bit;
+    }
+    return m;
+  }
+  // p'nin açıklarının (bl,bd), rakip q'nun sıradaki atışında beklenen maliyeti
+  function risk(s, p, q, bl, bd, bk) {
+    const k = p ? -1 : 1, dir = q ? 1 : -1, op = [];
+    for (let a = 1; a <= 24; a++) if (-s.pts[a] * k > 0) op.push(a);
+    let n = 0; for (let dq = 1; dq <= 6; dq++) { const a = q ? 25 - dq : dq; if (-s.pts[a] * k >= 2) n++; }
+    const ex = 25 * (n / 6) * (n / 6), nb = s.bar[q], nbl = bl.length, ms = [], cs = [];
+    for (let j = 0; j < nbl; j++) {
+      const a = bl[j]; let m = 0;
+      if (nb > 0) m = barMask(a, op, nb, q, dir, bk);
+      else for (let u = 0; u < op.length; u++) {
+        const o = op[u], g = (a - o) * dir; if (g < 1 || g > 24) continue;
+        m |= DIR[g]; const P = PATHS[g];
+        for (let e = 0; e < P.length; e++) {
+          const pe = P[e]; if (m & pe.bit) continue;
+          for (let r = 0; r < pe.p.length; r++) { let ok = true; const pa = pe.p[r]; for (let t = 0; t < pa.length; t++) if (bk[o + dir * pa[t]]) { ok = false; break; } if (ok) { m |= pe.bit; break; } }
+        }
+      }
+      ms.push(m); cs.push(25 - bd[j] + 8 + ex);
+    }
+    let tot = 0, any = 0;
+    for (let i = 0; i < 21; i++) {
+      const bit = 1 << i; let mx = 0, sm2 = 0;
+      for (let j = 0; j < nbl; j++) if (ms[j] & bit) { sm2 += cs[j]; if (cs[j] > mx) mx = cs[j]; }
+      if (sm2 > 0) { tot += RW[i] * (mx + 0.5 * (sm2 - mx)); any += RW[i]; }
+    }
+    risk.last = any; return tot / 36;
+  }
+  const ORTA_SIGMA = 6; // Orta seviyeye kontrollü hata payı (ev birimi)
   const RB = [0, 0, 3, 8, 15, 25, 40], BW = [0, .75, .9, 1.2, 1.65, 2.25, 3];
-  function feat(s, p, wt, sm, exactRisk) {
-    const q = 1 - p, k = p ? -1 : 1, opp = [], od = [], made = [];
+  function feat(s, p, wt, sm) {
+    const q = 1 - p, k = p ? -1 : 1, opp = [], od = [], made = [], bl = [], bd = [], bk = [];
     for (let a = 1; a <= 24; a++) { const c = -s.pts[a] * k; for (let i = 0; i < c; i++) { opp.push(a); od.push(p ? 25 - a : a); } }
     for (let i = 0; i < s.bar[q]; i++) { opp.push(q ? 0 : 25); od.push(0); }
-    let f = 0, run = 0, rs = 0, anchorCount = 0, anchorValue = 0, oppHomeMade = 0;
-    const homePointBonus = [0, .35, .55, .85, 1.35, 2.1, .65];
-    const anchorPointBonus = [1.1, 2.4, 2.0, 1.45, .9, .5];
-    // Rakibin pulları bardayken kendi iç sahasındaki kapılar giriş noktalarını kapatır.
-    // 5. nokta daha kritik; çok sayıda bar pulunda katkı doğrusal büyütülmez.
-    const barBlockCount = Math.min(s.bar[q], 2);
-    const barEntryBonus = [0, 1.0, 1.1, 1.25, 1.5, 1.85, 1.05];
+    let f = 0, run = 0, rs = 0;
     const flush = () => { if (run >= 2) { const T = od.filter(x => x < rs).length; f += RB[Math.min(run, 6)] * (T >= 2 ? 1 : T === 1 ? .7 : .3); } run = 0; };
     for (let d = 1; d <= 24; d++) {
-      const a = p ? 25 - d : d, c = s.pts[a] * k, oc = -s.pts[a] * k;
-      if (c >= 2) {
-        f += d <= 6 ? 4 : d <= 12 ? 2.5 : d <= 18 ? 1.5 : 3;
-        if (d <= 6) {
-          f += homePointBonus[d];
-          if (barBlockCount) f += barBlockCount * barEntryBonus[d];
-        }
-        else if (d === 7) f += 1.15;
-        else if (d === 13) f += .7;
-        if (d >= 19) { anchorCount++; anchorValue += anchorPointBonus[d - 19]; }
-        made[d] = true; if (!run) rs = d; run++;
-      } else flush();
-      if (d >= 19 && oc >= 2) oppHomeMade++;
+      const a = p ? 25 - d : d, c = s.pts[a] * k; bk[a] = c >= 2;
+      if (c >= 2) { f += d <= 6 ? 4 : d <= 12 ? 2.5 : d <= 18 ? 1.5 : 3; made[d] = true; if (!run) rs = d; run++; } else flush();
       if (c >= 5) f -= (c - 4) * 2.5;
       if (c > 2 && d <= 3) f -= (c - 2) * (d <= 2 ? 2 : 1);
       if (c === 1) {
-        let risk;
-        if (exactRisk) risk = exactRisk[a];
+        if (sm) { bl.push(a); bd.push(d); }
         else {
           let nh = 1;
           for (let i = 0; i < opp.length; i++) { const g = q ? a - opp[i] : opp[i] - a; if (g >= 1 && g <= 12) nh *= 1 - T[g]; }
-          risk = 1 - nh;
+          f -= wt * (1 - nh) * (25 - d + 8);
         }
-        f -= wt * risk * (25 - d + 8);
       }
     }
     flush();
-    // Rakip iç sahasında tutulan çapalar, özellikle 5 ve 4 noktalarında,
-    // geri dönüş ve vurma tehdidi sağlar. Rakibin kapalı iç sahası bu değeri azaltır.
-    if (anchorCount) {
-      const safety = oppHomeMade >= 5 ? .55 : oppHomeMade >= 3 ? .72 : 1;
-      f += anchorValue * safety;
-      if (anchorCount >= 2) f += (anchorCount - 1) * 1.6 * safety;
-      if (anchorCount >= 3) f += 1.5 * safety;
-    }
+    if (sm && bl.length) f -= wt * risk(s, p, q, bl, bd, bk);
     if (sm) for (const x of od) { if (x > 12) continue; for (let kk = 1; kk <= 6; kk++) { const t = x + kk; if (t <= 24 && made[t]) f += BW[kk]; } }
     return f - s.bar[p] * 8;
   }
@@ -442,32 +437,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     b -= mx * 0.35;
     return b;
   }
-  // Temassız yarışta yalnızca toplam pip sayısı yeterli bir ölçüt değildir:
-  // aynı pip toplamına sahip iki diziliş, gelen zarları kullanma veriminde
-  // farklılaşabilir. Her 21 zar sınıfında yasal tam tur hamleleri arasından
-  // en yüksek pip ilerlemesi bulunur; ağırlıklı ortalama küçük bir eşitlik
-  // bozucu olarak kullanılır. Ana yarış ölçütü yine toplam pip farkıdır.
-  const raceCache = new Map();
-  function raceProgress(s, p) {
-    const ck = sk(s) + '|race|' + p;
-    if (raceCache.has(ck)) return raceCache.get(ck);
-    let total = 0;
-    const start = E.pipCount(s, p);
-    for (const [roll, weight] of ROLLS) {
-      const os = outcomes(s, p, E.diceFromRoll(roll), new Map());
-      let best = 0;
-      for (const o of os.values()) {
-        const gain = start - E.pipCount(o.s, p);
-        if (gain > best) best = gain;
-      }
-      total += weight * best;
-    }
-    const value = total / 36;
-    if (raceCache.size > 5000) raceCache.clear();
-    raceCache.set(ck, value);
-    return value;
-  }
-  function ev(s, p, tm, sm, riskCache, useExactRisk, deadline) {
+  function ev(s, p, tm, sm) {
     const q = 1 - p;
     let v = E.pipCount(s, q) - E.pipCount(s, p) + 3 * (s.off[p] - s.off[q]);
     if (sm) {
@@ -475,17 +445,8 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
       if (s.off[p] === 0 && s.off[q] > 0) v -= 3 * outH(s, p);
       if (s.off[q] === 0 && s.off[p] > 0) v += 3 * outH(s, q);
     }
-    if (!contact(s)) {
-      const raceTieBreak = 0.65 * (raceProgress(s, p) - raceProgress(s, q));
-      return v + homeBias(s, p) - homeBias(s, q) + raceTieBreak;
-    }
-    let rp = null, rq = null;
-    if (useExactRisk) {
-      rp = hitProbabilities(s, p, riskCache, deadline);
-      rq = rp ? hitProbabilities(s, q, riskCache, deadline) : null;
-      if (!rp || !rq) return null;
-    }
-    return v + feat(s, p, p === tm ? .5 : 1, sm, rp) - feat(s, q, q === tm ? .5 : 1, sm, rq);
+    if (!contact(s)) return v + homeBias(s, p) - homeBias(s, q);
+    return v + feat(s, p, p === tm ? .5 : 1, sm) - feat(s, q, q === tm ? .5 : 1, sm);
   }
   const ROLLS = []; for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) ROLLS.push([[a, b], a === b ? 1 : 2]);
 
@@ -498,75 +459,34 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     '11': [[[8, 7], [8, 7], [6, 5], [6, 5]]], '22': [[[13, 11], [13, 11], [6, 4], [6, 4]]], '33': [[[8, 5], [8, 5], [6, 3], [6, 3]]],
     '44': [[[24, 20], [24, 20], [13, 9], [13, 9]]], '55': [[[13, 8], [13, 8], [8, 3], [8, 3]]], '66': [[[24, 18], [24, 18], [13, 7], [13, 7]]]
   };
-  function book(s, p, roll, lv) {
+  function book(s, p, roll) {
     if (sk(s) !== sk(E.newState())) return null;
     const alts = BOOK[Math.min(roll[0], roll[1]) + '' + Math.max(roll[0], roll[1])];
     if (!alts) return null;
-    const ab = x => p ? 25 - x : x;
-    let best = null, bestValue = -Infinity;
-    for (const steps of alts) {
-      let st = s, dice = E.diceFromRoll(roll); const out = [];
-      let valid = true;
-      for (const [f, t] of steps) {
-        const from = ab(f), to = ab(t), die = f - t;
-        const m = E.legalMoves(st, p, dice).find(x => x.from === from && x.to === to && x.die === die);
-        if (!m) { valid = false; break; }
-        out.push(m); st = E.applyMove(st, p, m); dice = rm(dice, m.die);
-      }
-      if (!valid || E.legalMoves(st, p, dice).length) continue;
-      const value = E.winner(st) === p ? 1e6 : ev(st, p, 1 - p, lv > 1);
-      if (value > bestValue) { bestValue = value; best = out; }
+    const steps = alts[Math.floor(Math.random() * alts.length)], ab = x => p ? 25 - x : x;
+    let st = s, dice = E.diceFromRoll(roll); const out = [];
+    for (const [f, t] of steps) {
+      const m = { from: ab(f), to: ab(t), die: f - t, hit: false };
+      if (!E.legalMoves(st, p, dice).some(x => x.from === m.from && x.to === m.to && x.die === m.die)) return null;
+      out.push(m); st = E.applyMove(st, p, m); dice = rm(dice, m.die);
     }
-    return best;
+    return E.legalMoves(st, p, dice).length ? null : out;
   }
 
   function plan(s, p, roll, lv, ms) {
-    const bk = book(s, p, roll, lv); if (bk) return bk;
-    const budget = ms || 2800, dl = Date.now() + budget;
-    const hard = lv === 2;
-    // Zor seviyesinde bütçenin bir bölümü ikinci tur bakışına ayrılır.
-    const shallowDl = hard ? Date.now() + budget * .58 : dl;
-    const riskDl = Date.now() + Math.min(650, budget * .35);
-    const memo = new Map(), riskCache = new Map(), outs = Array.from(outcomes(s, p, E.diceFromRoll(roll), memo).values());
+    const bk = book(s, p, roll); if (bk) return bk;
+    const memo = new Map(), outs = Array.from(outcomes(s, p, E.diceFromRoll(roll), memo).values());
     if (!outs.length) return [];
     const q = 1 - p;
-    const c = outs.map(o => ({ o: o, v: E.winner(o.s) === p ? 1e6 : ev(o.s, p, q, lv > 1) }));
+    const c = outs.map(o => ({ o: o, v: (E.winner(o.s) === p ? 1e6 : ev(o.s, p, q, lv > 1)) + (lv === 1 && ORTA_SIGMA > 0 ? ORTA_SIGMA * (Math.random() + Math.random() + Math.random() - 1.5) * 2 : Math.random() * .4) }));
     c.sort((x, y) => y.v - x.v);
-    const fastOrder = c.slice();
-    // İlk 24 adayın tam-yasal vurulabilirlik puanı hesaplanır. Bu puanlar yalnızca
-    // kendi aralarında sıralama için kullanılır; kalan adayların yaklaşık puanlarıyla
-    // doğrudan karşılaştırılmaz.
-    let refinedTop = fastOrder.slice(0, Math.min(24, fastOrder.length));
-    let exactComplete = false;
-    if (lv > 1 && refinedTop.length > 1 && refinedTop[0].v <= 5e5) {
-      const refined = [];
-      let complete = true;
-      for (const x of refinedTop) {
-        if (Date.now() >= riskDl) { complete = false; break; }
-        const exact = ev(x.o.s, p, q, true, riskCache, true, riskDl);
-        if (exact === null) { complete = false; break; }
-        refined.push(exact);
-      }
-      if (complete) {
-        refinedTop = refinedTop.map((x, i) => ({ o: x.o, v: refined[i] }));
-        refinedTop.sort((x, y) => y.v - x.v);
-        exactComplete = true;
-      }
-    }
     if (lv < 2 || c.length === 1 || c[0].v > 5e5) return c[0].o.mv;
-    // Önce bir tur derinliğindeki bütün tamamlanmış adaylar karşılaştırılır.
-    // Zor seviyesinde ikinci tur araması için güvenli bir süre payı bırakılır.
-    const searchCandidates = exactComplete
-      ? refinedTop.concat(fastOrder.slice(refinedTop.length))
-      : fastOrder;
-    const shallowCandidates = hard ? searchCandidates.slice(0, budget < 1500 ? 1 : 3) : searchCandidates;
-    const completed = [];
-    let best = searchCandidates[0].o.mv, bv = -Infinity;
-    for (const x of shallowCandidates) {
-      if (Date.now() >= shallowDl) break;
+    const dl = Date.now() + (ms || 2800);
+    let best = c[0].o.mv, bv = -Infinity;
+    for (const x of c.slice(0, 24)) {
       let tot = 0, ok = true;
       for (const [r, wt] of ROLLS) {
-        if (Date.now() >= shallowDl) { ok = false; break; }
+        if (Date.now() > dl) { ok = false; break; }
         const os = outcomes(x.o.s, q, E.diceFromRoll(r), memo);
         let w = Infinity;
         for (const y of os.values()) { const v = E.winner(y.s) === q ? -1e5 : ev(y.s, p, p, true); if (v < w) w = v; }
@@ -575,66 +495,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
       }
       if (!ok) break;
       tot /= 36;
-      completed.push({ o: x.o, v: tot });
       if (tot > bv) { bv = tot; best = x.o.mv; }
-    }
-    // Derin aramaya geçişte aday kümesi sabit ve eksiksiz olmalı; kısmi ilk katman
-    // sonuçları süreye bağlı karar değişikliklerine yol açabileceğinden kullanılmaz.
-    const shallowComplete = completed.length === shallowCandidates.length;
-    if (!shallowComplete) return searchCandidates[0].o.mv;
-    // İkinci tur bakışı: rakibin olası cevabından sonra bizim bir sonraki zar
-    // turumuzun en iyi yasal hamlesi de hesaba katılır. Maliyet yüksek olduğundan
-    // yalnızca ilk aramada öne çıkan iki aday ve her zar için en olumsuz iki cevap
-    // üzerinde çalışılır. Herhangi bir dal bütçeyi aşarsa ilk aramanın sonucu korunur.
-    if (hard && completed.length > 1 && Date.now() < dl - 180) {
-      const futureCache = new Map();
-      function bestNextTurn(st) {
-        const key = sk(st) + '|next|' + p;
-        if (futureCache.has(key)) return futureCache.get(key);
-        let total = 0;
-        for (const [rr, ww] of ROLLS) {
-          if (Date.now() >= dl - 100) throw AI_BUDGET;
-          const nextOuts = outcomes(st, p, E.diceFromRoll(rr), memo);
-          let top = -Infinity;
-          for (const z of nextOuts.values()) {
-            const val = E.winner(z.s) === p ? 1e5 : ev(z.s, p, q, true);
-            if (val > top) top = val;
-          }
-          if (top === -Infinity) top = ev(st, p, q, true);
-          total += ww * top;
-        }
-        const value = total / 36;
-        futureCache.set(key, value);
-        return value;
-      }
-      const deepCandidates = completed.slice().sort((a, b) => b.v - a.v).slice(0, 2);
-      let deepBest = null, deepValue = -Infinity;
-      try {
-        for (const candidate of deepCandidates) {
-          let total = 0;
-          for (const [rr, ww] of ROLLS) {
-            if (Date.now() >= dl - 100) throw AI_BUDGET;
-            const replies = Array.from(outcomes(candidate.o.s, q, E.diceFromRoll(rr), memo).values());
-            if (!replies.length) { total += ww * ev(candidate.o.s, p, q, true); continue; }
-            const ranked = replies.map(y => ({ s: y.s, v: E.winner(y.s) === q ? -1e5 : ev(y.s, p, p, true) }));
-            ranked.sort((a, b) => a.v - b.v);
-            // En kötü iki yasal cevap derinleştirilir; rakibin cevabı bu ikisi
-            // arasından bizim devam değerimizi en aza indiren olarak seçilir.
-            let worst = Infinity;
-            for (const reply of ranked.slice(0, 2)) {
-              const value = E.winner(reply.s) === q ? -1e5 : bestNextTurn(reply.s);
-              if (value < worst) worst = value;
-            }
-            total += ww * worst;
-          }
-          const value = total / 36;
-          if (value > deepValue) { deepValue = value; deepBest = candidate.o.mv; }
-        }
-        if (deepBest) best = deepBest;
-      } catch (err) {
-        if (err !== AI_BUDGET) throw err;
-        // Derin arama tamamlanmadıysa, tamamlanmış birinci katman kararı geçerlidir.
-      }
     }
     return best;
   }
@@ -767,7 +628,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     for (const W of order) { if (!possible(W)) continue; const r = tryW(W); if (r) return r; }
     return null;
   }
-  const api = { plan: plan, ev: ev, outcomes: outcomes, book: book, suggest: suggest, hitProbabilities: hitProbabilities };
+  const api = { risk: risk, plan: plan, ev: ev, outcomes: outcomes, book: book, suggest: suggest };
   G.TavlaAI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
@@ -947,7 +808,7 @@ function killAI(){killW('ai');killW('sg')}
 function callW(k,data,ms,sync){return new Promise(res=>{if(k==='sg')killW('sg');
  const id=++aid,done=v=>{const q=RQ[k];if(!q||q.id!==id)return;clearTimeout(q.to);RQ[k]=null;res(v)};
  try{const w=WK[k]||wkMake(k);
-  RQ[k]={id:id,res:res,to:setTimeout(()=>{try{w.terminate()}catch(x){}if(WK[k]===w)WK[k]=null;done(k==='ai'?sync():null)},ms)};
+  RQ[k]={id:id,res:res,to:setTimeout(()=>{try{w.terminate()}catch(x){}if(WK[k]===w)WK[k]=null;done(null)},ms)};
   w.onmessage=e=>{if(e.data.id===id)done(e.data.r)};
   w.onerror=()=>{try{w.terminate()}catch(x){}if(WK[k]===w)WK[k]=null;if(RQ[k]&&RQ[k].id===id)done(sync())};
   data.id=id;data.k=k;w.postMessage(data)}
