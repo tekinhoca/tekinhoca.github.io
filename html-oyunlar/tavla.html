@@ -325,94 +325,100 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     for (let a = 1; a <= 24; a++) { if (s.pts[a] > 0 && a > w) w = a; if (s.pts[a] < 0 && a < b) b = a; }
     return w > b;
   }
-
-  // ---- Aşama 1: kesin vurulma riski (21 zar, engelli yollar, bardaki taş) ----
-  const RX = [], RY = [], RW = [];
-  for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) { RX.push(a); RY.push(b); RW.push(a === b ? 1 : 2); }
-  const DIR = new Array(25).fill(0), PATHS = []; for (let g = 0; g <= 24; g++) PATHS.push([]);
-  for (let i = 0; i < 21; i++) {
-    const x = RX[i], y = RY[i], bit = 1 << i;
-    for (let g = 1; g <= 24; g++) {
-      if (x !== y) { if (x === g || y === g) DIR[g] |= bit; else if (x + y === g) PATHS[g].push({ bit: bit, p: [[x], [y]] }); }
-      else for (let k = 1; k <= 4; k++) if (k * x === g) { if (k === 1) DIR[g] |= bit; else { const pa = []; for (let j = 1; j < k; j++) pa.push(j * x); PATHS[g].push({ bit: bit, p: [pa] }); } }
-    }
-  }
-  function barMask(a, op, nb, q, dir, bk) {
-    let m = 0; const ent = x => q ? x : 25 - x;
-    for (let i = 0; i < 21; i++) {
-      const x = RX[i], y = RY[i], bit = 1 << i; let hit = false;
-      if (nb >= 2) hit = a === ent(x) || a === ent(y);
-      else if (x !== y) {
-        for (let t = 0; t < 2 && !hit; t++) {
-          const e = t ? y : x, r = t ? x : y, E = ent(e); if (bk[E]) continue;
-          if (E === a || E + dir * r === a) hit = true;
-          else for (let u = 0; u < op.length; u++) if ((a - op[u]) * dir === r) { hit = true; break; }
+  // Rakibin, mevcut tek pullardan hangilerine en az bir yasal tam tur dizisiyle
+  // ulaşabildiğini 21 farklı zar sonucu üzerinden hesaplar. Bu, vurmayı seçme
+  // olasılığı değil; ilgili zar sonucunda vurmanın yasal olarak mümkün olma olasılığıdır.
+  const AI_BUDGET = {};
+  function hitProbabilities(s, p, cache, deadline) {
+    const ck = sk(s) + '|hit|' + p;
+    if (cache && cache.has(ck)) return cache.get(ck);
+    const blots = [];
+    for (let a = 1; a <= 24; a++) if (s.pts[a] * (p ? -1 : 1) === 1) blots.push(a);
+    const probs = new Array(25).fill(0);
+    if (!blots.length) { if (cache) cache.set(ck, probs); return probs; }
+    const bitAt = new Map();
+    blots.forEach((a, i) => bitAt.set(a, 1 << i));
+    const allMask = (1 << blots.length) - 1, q = 1 - p;
+    try {
+    for (const [roll, weight] of ROLLS) {
+      if (deadline && Date.now() > deadline) throw AI_BUDGET;
+      const dice = E.diceFromRoll(roll), legalMemo = new Map(), seen = new Set();
+      let nodes = 0;
+      function visit(st, ds, mask) {
+        // Az açık varken daha seyrek zaman kontrolü (hız).
+        if ((++nodes & (blots.length <= 2 ? 127 : 63)) === 0 && deadline && Date.now() > deadline) throw AI_BUDGET;
+        if (mask === allMask) return mask;
+        const stateKey = sk(st) + '#' + ds.slice().sort().join('') + '#' + mask;
+        if (seen.has(stateKey)) return 0;
+        seen.add(stateKey);
+        const moves = E.legalMoves(st, q, ds, legalMemo);
+        if (!moves.length) return mask;
+        let found = 0;
+        for (const m of moves) {
+          const nextMask = mask | (m.hit && bitAt.has(m.to) ? bitAt.get(m.to) : 0);
+          const nextDice = rm(ds, m.die);
+          found |= visit(E.applyMove(st, q, m), nextDice, nextMask);
+          if (found === allMask) break;
         }
-      } else {
-        const E = ent(x);
-        if (!bk[E]) {
-          if (E === a) hit = true;
-          else {
-            for (let k = 1; k <= 3 && !hit; k++) { let ok = true; for (let j = 1; j < k; j++) if (bk[E + dir * j * x]) { ok = false; break; } if (ok && E + dir * k * x === a) hit = true; }
-            for (let u = 0; u < op.length && !hit; u++) { const g = (a - op[u]) * dir; if (g > 0 && g % x === 0 && g / x <= 3) { let ok = true; for (let j = 1; j < g / x; j++) if (bk[op[u] + dir * j * x]) { ok = false; break; } if (ok) hit = true; } }
-          }
-        }
+        return found;
       }
-      if (hit) m |= bit;
+      const possible = visit(s, dice, 0);
+      for (let i = 0; i < blots.length; i++) if (possible & (1 << i)) probs[blots[i]] += weight;
     }
-    return m;
+    } catch (err) { if (err === AI_BUDGET) return null; throw err; }
+    for (const a of blots) probs[a] /= 36;
+    if (cache) cache.set(ck, probs);
+    return probs;
   }
-  // p'nin açıklarının (bl,bd), rakip q'nun sıradaki atışında beklenen maliyeti
-  function risk(s, p, q, bl, bd, bk) {
-    const k = p ? -1 : 1, dir = q ? 1 : -1, op = [];
-    for (let a = 1; a <= 24; a++) if (-s.pts[a] * k > 0) op.push(a);
-    let n = 0; for (let dq = 1; dq <= 6; dq++) { const a = q ? 25 - dq : dq; if (-s.pts[a] * k >= 2) n++; }
-    const ex = 25 * (n / 6) * (n / 6), nb = s.bar[q], nbl = bl.length, ms = [], cs = [];
-    for (let j = 0; j < nbl; j++) {
-      const a = bl[j]; let m = 0;
-      if (nb > 0) m = barMask(a, op, nb, q, dir, bk);
-      else for (let u = 0; u < op.length; u++) {
-        const o = op[u], g = (a - o) * dir; if (g < 1 || g > 24) continue;
-        m |= DIR[g]; const P = PATHS[g];
-        for (let e = 0; e < P.length; e++) {
-          const pe = P[e]; if (m & pe.bit) continue;
-          for (let r = 0; r < pe.p.length; r++) { let ok = true; const pa = pe.p[r]; for (let t = 0; t < pa.length; t++) if (bk[o + dir * pa[t]]) { ok = false; break; } if (ok) { m |= pe.bit; break; } }
-        }
-      }
-      ms.push(m); cs.push(25 - bd[j] + 8 + ex);
-    }
-    let tot = 0, any = 0;
-    for (let i = 0; i < 21; i++) {
-      const bit = 1 << i; let mx = 0, sm2 = 0;
-      for (let j = 0; j < nbl; j++) if (ms[j] & bit) { sm2 += cs[j]; if (cs[j] > mx) mx = cs[j]; }
-      if (sm2 > 0) { tot += RW[i] * (mx + 0.5 * (sm2 - mx)); any += RW[i]; }
-    }
-    risk.last = any; return tot / 36;
-  }
-  const ORTA_SIGMA = 6; // Orta seviyeye kontrollü hata payı (ev birimi)
   const RB = [0, 0, 3, 8, 15, 25, 40], BW = [0, .75, .9, 1.2, 1.65, 2.25, 3];
-  function feat(s, p, wt, sm) {
-    const q = 1 - p, k = p ? -1 : 1, opp = [], od = [], made = [], bl = [], bd = [], bk = [];
+  function feat(s, p, wt, sm, exactRisk) {
+    const q = 1 - p, k = p ? -1 : 1, opp = [], od = [], made = [];
     for (let a = 1; a <= 24; a++) { const c = -s.pts[a] * k; for (let i = 0; i < c; i++) { opp.push(a); od.push(p ? 25 - a : a); } }
     for (let i = 0; i < s.bar[q]; i++) { opp.push(q ? 0 : 25); od.push(0); }
-    let f = 0, run = 0, rs = 0;
+    let f = 0, run = 0, rs = 0, anchorCount = 0, anchorValue = 0, oppHomeMade = 0;
+    const homePointBonus = [0, .35, .55, .85, 1.35, 2.1, .65];
+    const anchorPointBonus = [1.1, 2.4, 2.0, 1.45, .9, .5];
+    // Rakibin pulları bardayken kendi iç sahasındaki kapılar giriş noktalarını kapatır.
+    // 5. nokta daha kritik; çok sayıda bar pulunda katkı doğrusal büyütülmez.
+    const barBlockCount = Math.min(s.bar[q], 2);
+    const barEntryBonus = [0, 1.0, 1.1, 1.25, 1.5, 1.85, 1.05];
     const flush = () => { if (run >= 2) { const T = od.filter(x => x < rs).length; f += RB[Math.min(run, 6)] * (T >= 2 ? 1 : T === 1 ? .7 : .3); } run = 0; };
     for (let d = 1; d <= 24; d++) {
-      const a = p ? 25 - d : d, c = s.pts[a] * k; bk[a] = c >= 2;
-      if (c >= 2) { f += d <= 6 ? 4 : d <= 12 ? 2.5 : d <= 18 ? 1.5 : 3; made[d] = true; if (!run) rs = d; run++; } else flush();
+      const a = p ? 25 - d : d, c = s.pts[a] * k, oc = -s.pts[a] * k;
+      if (c >= 2) {
+        f += d <= 6 ? 4 : d <= 12 ? 2.5 : d <= 18 ? 1.5 : 3;
+        if (d <= 6) {
+          f += homePointBonus[d];
+          if (barBlockCount) f += barBlockCount * barEntryBonus[d];
+        }
+        else if (d === 7) f += 1.15;
+        else if (d === 13) f += .7;
+        if (d >= 19) { anchorCount++; anchorValue += anchorPointBonus[d - 19]; }
+        made[d] = true; if (!run) rs = d; run++;
+      } else flush();
+      if (d >= 19 && oc >= 2) oppHomeMade++;
       if (c >= 5) f -= (c - 4) * 2.5;
       if (c > 2 && d <= 3) f -= (c - 2) * (d <= 2 ? 2 : 1);
       if (c === 1) {
-        if (sm) { bl.push(a); bd.push(d); }
+        let risk;
+        if (exactRisk) risk = exactRisk[a];
         else {
           let nh = 1;
           for (let i = 0; i < opp.length; i++) { const g = q ? a - opp[i] : opp[i] - a; if (g >= 1 && g <= 12) nh *= 1 - T[g]; }
-          f -= wt * (1 - nh) * (25 - d + 8);
+          risk = 1 - nh;
         }
+        f -= wt * risk * (25 - d + 8);
       }
     }
     flush();
-    if (sm && bl.length) f -= wt * risk(s, p, q, bl, bd, bk);
+    // Rakip iç sahasında tutulan çapalar, özellikle 5 ve 4 noktalarında,
+    // geri dönüş ve vurma tehdidi sağlar. Rakibin kapalı iç sahası bu değeri azaltır.
+    if (anchorCount) {
+      const safety = oppHomeMade >= 5 ? .55 : oppHomeMade >= 3 ? .72 : 1;
+      f += anchorValue * safety;
+      if (anchorCount >= 2) f += (anchorCount - 1) * 1.6 * safety;
+      if (anchorCount >= 3) f += 1.5 * safety;
+    }
     if (sm) for (const x of od) { if (x > 12) continue; for (let kk = 1; kk <= 6; kk++) { const t = x + kk; if (t <= 24 && made[t]) f += BW[kk]; } }
     return f - s.bar[p] * 8;
   }
@@ -437,7 +443,32 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     b -= mx * 0.35;
     return b;
   }
-  function ev(s, p, tm, sm) {
+  // Temassız yarışta yalnızca toplam pip sayısı yeterli bir ölçüt değildir:
+  // aynı pip toplamına sahip iki diziliş, gelen zarları kullanma veriminde
+  // farklılaşabilir. Her 21 zar sınıfında yasal tam tur hamleleri arasından
+  // en yüksek pip ilerlemesi bulunur; ağırlıklı ortalama küçük bir eşitlik
+  // bozucu olarak kullanılır. Ana yarış ölçütü yine toplam pip farkıdır.
+  const raceCache = new Map();
+  function raceProgress(s, p) {
+    const ck = sk(s) + '|race|' + p;
+    if (raceCache.has(ck)) return raceCache.get(ck);
+    let total = 0;
+    const start = E.pipCount(s, p);
+    for (const [roll, weight] of ROLLS) {
+      const os = outcomes(s, p, E.diceFromRoll(roll), new Map());
+      let best = 0;
+      for (const o of os.values()) {
+        const gain = start - E.pipCount(o.s, p);
+        if (gain > best) best = gain;
+      }
+      total += weight * best;
+    }
+    const value = total / 36;
+    if (raceCache.size > 5000) raceCache.clear();
+    raceCache.set(ck, value);
+    return value;
+  }
+  function ev(s, p, tm, sm, riskCache, useExactRisk, deadline) {
     const q = 1 - p;
     let v = E.pipCount(s, q) - E.pipCount(s, p) + 3 * (s.off[p] - s.off[q]);
     if (sm) {
@@ -445,8 +476,17 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
       if (s.off[p] === 0 && s.off[q] > 0) v -= 3 * outH(s, p);
       if (s.off[q] === 0 && s.off[p] > 0) v += 3 * outH(s, q);
     }
-    if (!contact(s)) return v + homeBias(s, p) - homeBias(s, q);
-    return v + feat(s, p, p === tm ? .5 : 1, sm) - feat(s, q, q === tm ? .5 : 1, sm);
+    if (!contact(s)) {
+      const raceTieBreak = 0.65 * (raceProgress(s, p) - raceProgress(s, q));
+      return v + homeBias(s, p) - homeBias(s, q) + raceTieBreak;
+    }
+    let rp = null, rq = null;
+    if (useExactRisk) {
+      rp = hitProbabilities(s, p, riskCache, deadline);
+      rq = rp ? hitProbabilities(s, q, riskCache, deadline) : null;
+      if (!rp || !rq) return null;
+    }
+    return v + feat(s, p, p === tm ? .5 : 1, sm, rp) - feat(s, q, q === tm ? .5 : 1, sm, rq);
   }
   const ROLLS = []; for (let a = 1; a <= 6; a++) for (let b = a; b <= 6; b++) ROLLS.push([[a, b], a === b ? 1 : 2]);
 
@@ -459,34 +499,78 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     '11': [[[8, 7], [8, 7], [6, 5], [6, 5]]], '22': [[[13, 11], [13, 11], [6, 4], [6, 4]]], '33': [[[8, 5], [8, 5], [6, 3], [6, 3]]],
     '44': [[[24, 20], [24, 20], [13, 9], [13, 9]]], '55': [[[13, 8], [13, 8], [8, 3], [8, 3]]], '66': [[[24, 18], [24, 18], [13, 7], [13, 7]]]
   };
-  function book(s, p, roll) {
+  function book(s, p, roll, lv) {
     if (sk(s) !== sk(E.newState())) return null;
     const alts = BOOK[Math.min(roll[0], roll[1]) + '' + Math.max(roll[0], roll[1])];
     if (!alts) return null;
-    const steps = alts[Math.floor(Math.random() * alts.length)], ab = x => p ? 25 - x : x;
-    let st = s, dice = E.diceFromRoll(roll); const out = [];
-    for (const [f, t] of steps) {
-      const m = { from: ab(f), to: ab(t), die: f - t, hit: false };
-      if (!E.legalMoves(st, p, dice).some(x => x.from === m.from && x.to === m.to && x.die === m.die)) return null;
-      out.push(m); st = E.applyMove(st, p, m); dice = rm(dice, m.die);
+    const ab = x => p ? 25 - x : x;
+    let best = null, bestValue = -Infinity;
+    for (const steps of alts) {
+      let st = s, dice = E.diceFromRoll(roll); const out = [];
+      let valid = true;
+      for (const [f, t] of steps) {
+        const from = ab(f), to = ab(t), die = f - t;
+        const m = E.legalMoves(st, p, dice).find(x => x.from === from && x.to === to && x.die === die);
+        if (!m) { valid = false; break; }
+        out.push(m); st = E.applyMove(st, p, m); dice = rm(dice, m.die);
+      }
+      if (!valid || E.legalMoves(st, p, dice).length) continue;
+      const value = E.winner(st) === p ? 1e6 : ev(st, p, 1 - p, lv > 1);
+      if (value > bestValue) { bestValue = value; best = out; }
     }
-    return E.legalMoves(st, p, dice).length ? null : out;
+    return best;
   }
 
   function plan(s, p, roll, lv, ms) {
-    const bk = book(s, p, roll); if (bk) return bk;
-    const memo = new Map(), outs = Array.from(outcomes(s, p, E.diceFromRoll(roll), memo).values());
+    const bk = book(s, p, roll, lv); if (bk) return bk;
+    // Zor seviyede varsayılan bütçe yükseltilir; worker zaman aşımı 5500 ms.
+    const budget = ms || (lv === 2 ? 3400 : 2600), dl = Date.now() + budget;
+    const hard = lv === 2;
+    // Exact-risk ve 1-ply için süre ayrımı: zor seviyede exact-risk'e daha fazla pay.
+    const shallowDl = hard ? Date.now() + budget * .52 : dl;
+    const riskDl = Date.now() + Math.min(hard ? 900 : 550, budget * (hard ? .28 : .32));
+    const memo = new Map(), riskCache = new Map(), outs = Array.from(outcomes(s, p, E.diceFromRoll(roll), memo).values());
     if (!outs.length) return [];
     const q = 1 - p;
-    const c = outs.map(o => ({ o: o, v: (E.winner(o.s) === p ? 1e6 : ev(o.s, p, q, lv > 1)) + (lv === 1 && ORTA_SIGMA > 0 ? ORTA_SIGMA * (Math.random() + Math.random() + Math.random() - 1.5) * 2 : Math.random() * .4) }));
+    const c = outs.map(o => ({ o: o, v: E.winner(o.s) === p ? 1e6 : ev(o.s, p, q, lv > 1) }));
     c.sort((x, y) => y.v - x.v);
+    const fastOrder = c.slice();
+    // İlk 24 adayın tam-yasal vurulabilirlik puanı hesaplanır. Bu puanlar yalnızca
+    // kendi aralarında sıralama için kullanılır; kalan adayların yaklaşık puanlarıyla
+    // doğrudan karşılaştırılmaz.
+    let refinedTop = fastOrder.slice(0, Math.min(24, fastOrder.length));
+    let exactComplete = false;
+    if (lv > 1 && refinedTop.length > 1 && refinedTop[0].v <= 5e5) {
+      const refined = [];
+      let complete = true;
+      for (const x of refinedTop) {
+        if (Date.now() >= riskDl) { complete = false; break; }
+        const exact = ev(x.o.s, p, q, true, riskCache, true, riskDl);
+        if (exact === null) { complete = false; break; }
+        refined.push(exact);
+      }
+      if (complete) {
+        refinedTop = refinedTop.map((x, i) => ({ o: x.o, v: refined[i] }));
+        refinedTop.sort((x, y) => y.v - x.v);
+        exactComplete = true;
+      }
+    }
     if (lv < 2 || c.length === 1 || c[0].v > 5e5) return c[0].o.mv;
-    const dl = Date.now() + (ms || 2800);
-    let best = c[0].o.mv, bv = -Infinity;
-    for (const x of c.slice(0, 24)) {
+    // Önce bir tur derinliğindeki bütün tamamlanmış adaylar karşılaştırılır.
+    // Zor seviyesinde ikinci tur araması için güvenli bir süre payı bırakılır.
+    const searchCandidates = exactComplete
+      ? refinedTop.concat(fastOrder.slice(refinedTop.length))
+      : fastOrder;
+    // Zor seviyede daha fazla aday 1-ply'ye alınır; bütçe çok kısaysa tek aday.
+    const shallowN = hard ? (budget < 1600 ? 1 : budget < 2400 ? 3 : 5) : searchCandidates.length;
+    const shallowCandidates = hard ? searchCandidates.slice(0, shallowN) : searchCandidates;
+    const completed = [];
+    let best = searchCandidates[0].o.mv, bv = -Infinity;
+    for (const x of shallowCandidates) {
+      if (Date.now() >= shallowDl) break;
       let tot = 0, ok = true;
       for (const [r, wt] of ROLLS) {
-        if (Date.now() > dl) { ok = false; break; }
+        if (Date.now() >= shallowDl) { ok = false; break; }
         const os = outcomes(x.o.s, q, E.diceFromRoll(r), memo);
         let w = Infinity;
         for (const y of os.values()) { const v = E.winner(y.s) === q ? -1e5 : ev(y.s, p, p, true); if (v < w) w = v; }
@@ -495,7 +579,73 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
       }
       if (!ok) break;
       tot /= 36;
+      completed.push({ o: x.o, v: tot });
       if (tot > bv) { bv = tot; best = x.o.mv; }
+    }
+    // Derin aramaya geçişte aday kümesi sabit ve eksiksiz olmalı; kısmi ilk katman
+    // sonuçları süreye bağlı karar değişikliklerine yol açabileceğinden kullanılmaz.
+    const shallowComplete = completed.length === shallowCandidates.length;
+    if (!shallowComplete) return searchCandidates[0].o.mv;
+    // İkinci tur bakışı: rakibin olası cevabından sonra bizim bir sonraki zar
+    // turumuzun en iyi yasal hamlesi de hesaba katılır. Maliyet yüksek olduğundan
+    // yalnızca ilk aramada öne çıkan iki aday ve her zar için en olumsuz iki cevap
+    // üzerinde çalışılır. Herhangi bir dal bütçeyi aşarsa ilk aramanın sonucu korunur.
+    if (hard && completed.length > 1 && Date.now() < dl - 160) {
+      // 1-ply farkı çok büyükse derin aramaya gerek yok (hız + stabilite).
+      const rankedShallow = completed.slice().sort((a, b) => b.v - a.v);
+      if (rankedShallow.length >= 2 && rankedShallow[0].v - rankedShallow[1].v > 18) {
+        return rankedShallow[0].o.mv;
+      }
+      const futureCache = new Map();
+      function bestNextTurn(st) {
+        const key = sk(st) + '|next|' + p;
+        if (futureCache.has(key)) return futureCache.get(key);
+        let total = 0;
+        for (const [rr, ww] of ROLLS) {
+          if (Date.now() >= dl - 80) throw AI_BUDGET;
+          const nextOuts = outcomes(st, p, E.diceFromRoll(rr), memo);
+          let top = -Infinity;
+          for (const z of nextOuts.values()) {
+            const val = E.winner(z.s) === p ? 1e5 : ev(z.s, p, q, true);
+            if (val > top) top = val;
+          }
+          if (top === -Infinity) top = ev(st, p, q, true);
+          total += ww * top;
+        }
+        const value = total / 36;
+        futureCache.set(key, value);
+        return value;
+      }
+      // Süre kalırsa en iyi 3 aday; aksi halde 2.
+      const deepN = (Date.now() < dl - 900 && rankedShallow.length >= 3) ? 3 : 2;
+      const deepCandidates = rankedShallow.slice(0, deepN);
+      let deepBest = null, deepValue = -Infinity;
+      try {
+        for (const candidate of deepCandidates) {
+          let total = 0;
+          for (const [rr, ww] of ROLLS) {
+            if (Date.now() >= dl - 80) throw AI_BUDGET;
+            const replies = Array.from(outcomes(candidate.o.s, q, E.diceFromRoll(rr), memo).values());
+            if (!replies.length) { total += ww * ev(candidate.o.s, p, q, true); continue; }
+            const ranked = replies.map(y => ({ s: y.s, v: E.winner(y.s) === q ? -1e5 : ev(y.s, p, p, true) }));
+            ranked.sort((a, b) => a.v - b.v);
+            // En kötü cevaplar derinleştirilir; az aday varken 3, normalde 2 bakılır.
+            const replyN = deepCandidates.length <= 2 ? 3 : 2;
+            let worst = Infinity;
+            for (const reply of ranked.slice(0, replyN)) {
+              const value = E.winner(reply.s) === q ? -1e5 : bestNextTurn(reply.s);
+              if (value < worst) worst = value;
+            }
+            total += ww * worst;
+          }
+          const value = total / 36;
+          if (value > deepValue) { deepValue = value; deepBest = candidate.o.mv; }
+        }
+        if (deepBest) best = deepBest;
+      } catch (err) {
+        if (err !== AI_BUDGET) throw err;
+        // Derin arama tamamlanmadıysa, tamamlanmış birinci katman kararı geçerlidir.
+      }
     }
     return best;
   }
@@ -628,7 +778,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     for (const W of order) { if (!possible(W)) continue; const r = tryW(W); if (r) return r; }
     return null;
   }
-  const api = { risk: risk, plan: plan, ev: ev, outcomes: outcomes, book: book, suggest: suggest };
+  const api = { plan: plan, ev: ev, outcomes: outcomes, book: book, suggest: suggest, hitProbabilities: hitProbabilities };
   G.TavlaAI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
@@ -639,10 +789,10 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
 const E=window.TavlaEngine,$=id=>document.getElementById(id),cv=$('cv'),cx=cv.getContext('2d');
 const LW=1000,LH=640,R=27,K=matchMedia('(prefers-reduced-motion: reduce)').matches?.5:1;
 const PP={1:[[0,0]],2:[[-1,-1],[1,1]],3:[[-1,-1],[0,0],[1,1]],4:[[-1,-1],[1,-1],[-1,1],[1,1]],5:[[-1,-1],[1,-1],[0,0],[-1,1],[1,1]],6:[[-1,-1],[1,-1],[-1,0],[1,0],[-1,1],[1,1]]};
-let S=E.newState(),cur=0,dice=[],dd=[],phase='menu',sel=null,dests=null,froms=null,last=[],hl=null,anim=null,rolling=0,run=0,busy=false,mode='cpu',target=1,match=null,canClose=false,gid=0,level=1,aid=0,lw=0,openingNames=false,statusText='',noteActive=false,partyDone=null,pendingSuggestion=null;
+let S=E.newState(),cur=0,dice=[],dd=[],phase='menu',sel=null,dests=null,froms=null,last=[],hl=null,anim=null,rolling=0,run=0,busy=false,mode='cpu',target=1,match=null,canClose=false,gid=0,level=1,aid=0,lw=0,openingNames=false,statusText='',noteActive=false,partyDone=null,pendingSuggestion=null,mirrorBoard=false,cpuMirrorPreference=false;
 /* Modal açıkken oyun akışı duraklar: bekleyen sleep sayaçları durdurulur, modal kapanınca kalan süreden devam eder.
    Müzik ayrı çalıştığı için bu duraklatmadan etkilenmez. */
-let flip=false,cflip=false;let gamePaused=false;const sleepWait=new Set();
+let gamePaused=false;const sleepWait=new Set();
 function setGamePaused(p){if(gamePaused===p)return;gamePaused=p;sleepWait.forEach(f=>f(p))}
 const sleep=ms=>new Promise(res=>{let left=ms*K,t0=0,id=null,fin=false;
  const go=()=>{t0=performance.now();id=setTimeout(()=>{fin=true;sleepWait.delete(w);res()},left)};
@@ -664,11 +814,13 @@ function msg(t){
 }
 const rm=(a,d)=>{a=a.slice();a.splice(a.indexOf(d),1);return a};
 const vib=()=>{try{navigator.vibrate&&navigator.vibrate(25)}catch(e){}};
+const BAR_LEFT=440,BAR_WIDTH=60,BAR_CENTER=BAR_LEFT+BAR_WIDTH/2;
+const boardCenterX=()=>mirrorBoard?LW-BAR_CENTER:BAR_CENTER;
 const colX=c=>c<6?55+c*70:535+(c-6)*70, ptCol=a=>a<=12?12-a:a-13;
 function cnt(w,p){if(w==='bar')return S.bar[p];if(w==='off')return S.off[p];const v=S.pts[w]*(p?-1:1);return v>0?v:0}
 function pos(w,p,i){
  if(w==='off')return[955,p?26+i*13:LH-26-i*13];
- if(w==='bar'){const n=Math.max(S.bar[p],1),sp=Math.min(2*R,190/Math.max(n-1,1));return[470,p?LH/2-R-48-i*sp:LH/2+R+48+i*sp]}
+ if(w==='bar'){const n=Math.max(S.bar[p],1),sp=Math.min(2*R,190/Math.max(n-1,1));return[BAR_CENTER,p?LH/2-R-48-i*sp:LH/2+R+48+i*sp]}
  const n=Math.abs(S.pts[w]),sp=n>5?(270-2*R)/(n-1):2*R;
  return[colX(ptCol(w)),w>=13?20+R+i*sp:LH-20-R-i*sp]}
 function rr(x,y,w,h,r){cx.beginPath();if(cx.roundRect){cx.roundRect(x,y,w,h,r);return}r=Math.min(r,w/2,h/2);cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath()}
@@ -707,34 +859,35 @@ function drawBg(){const s=cv.width/(cv.clientHeight>cv.clientWidth?LH:LW),key=Ma
  if(!bg||key!==bgKey){bg=buildBg(Math.min(Math.max(s,.3),3));bgKey=key}cx.drawImage(bg,0,0,LW,LH)}
 function tri(x,top){cx.beginPath();if(top){cx.moveTo(x,20);cx.lineTo(x+70,20);cx.lineTo(x+35,20+TL)}else{cx.moveTo(x,620);cx.lineTo(x+70,620);cx.lineTo(x+35,620-TL)}cx.closePath();cx.fill()}
 function triStroke(x,top){cx.beginPath();if(top){cx.moveTo(x,20);cx.lineTo(x+70,20);cx.lineTo(x+35,20+TL)}else{cx.moveTo(x,620);cx.lineTo(x+70,620);cx.lineTo(x+35,620-TL)}cx.closePath();cx.stroke()}
-function chk(x,y,p){cx.save();fl(x,y);cx.beginPath();cx.arc(x+1,y+3.5,R-1,0,7);cx.fillStyle='rgba(0,0,0,.38)';cx.fill();
+function chk(x,y,p){cx.beginPath();cx.arc(x+1,y+3.5,R-1,0,7);cx.fillStyle='rgba(0,0,0,.38)';cx.fill();
  const g=cx.createRadialGradient(x-R*.3,y-R*.35,R*.1,x,y,R);
  if(p){g.addColorStop(0,'#76625a');g.addColorStop(.55,'#2d1f1a');g.addColorStop(1,'#0e0806')}else{g.addColorStop(0,'#fffdf5');g.addColorStop(.55,'#eadfc4');g.addColorStop(1,'#b8a47c')}
  cx.beginPath();cx.arc(x,y,R-1,0,7);cx.fillStyle=g;cx.fill();cx.lineWidth=2;cx.strokeStyle=p?'#e6d6b0':'#5a3a1c';cx.stroke();
- cx.beginPath();cx.arc(x,y,(R-1)*.68,0,7);cx.lineWidth=1.2;cx.strokeStyle=p?'rgba(230,214,176,.35)':'rgba(90,58,28,.45)';cx.stroke();cx.restore()}
-function fl(x,y){cx.translate(x,y);if(flip)cx.scale(-1,1);cx.translate(-x,-y)}
-function die(x,y,v,p,al){cx.save();fl(x,y);cx.globalAlpha=al;const g=cx.createLinearGradient(x-25,y-27,x+25,y+27);g.addColorStop(0,p?'#6a5750':'#f6e6bd');g.addColorStop(1,p?'#1e1512':'#c9aa6c');cx.fillStyle=g;cx.strokeStyle=p?'rgba(230,214,176,.85)':'rgba(55,32,10,.95)';cx.lineWidth=2.5;cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=9;cx.shadowOffsetY=4;rr(x-28,y-28,56,56,10);cx.fill();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.stroke();
+ cx.beginPath();cx.arc(x,y,(R-1)*.68,0,7);cx.lineWidth=1.2;cx.strokeStyle=p?'rgba(230,214,176,.35)':'rgba(90,58,28,.45)';cx.stroke()}
+function die(x,y,v,p,al){cx.save();cx.globalAlpha=al;const g=cx.createLinearGradient(x-25,y-27,x+25,y+27);g.addColorStop(0,p?'#6a5750':'#f6e6bd');g.addColorStop(1,p?'#1e1512':'#c9aa6c');cx.fillStyle=g;cx.strokeStyle=p?'rgba(230,214,176,.85)':'rgba(55,32,10,.95)';cx.lineWidth=2.5;cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=9;cx.shadowOffsetY=4;rr(x-28,y-28,56,56,10);cx.fill();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.stroke();
  const h=cx.createLinearGradient(0,y-28,0,y+28);h.addColorStop(0,'rgba(255,255,255,.5)');h.addColorStop(.25,'rgba(255,255,255,0)');h.addColorStop(1,'rgba(60,35,12,.16)');rr(x-26,y-26,52,52,9);cx.fillStyle=h;cx.fill();
  cx.fillStyle=p?'#fff0c9':'#2a1a0c';PP[v].forEach(o=>{cx.beginPath();cx.arc(x+o[0]*15,y+o[1]*15,5.8,0,7);cx.fill()});cx.restore()}
 function ring(w,p,i,c,lw,dash){if(i<0)return;const q=pos(w,p,i);cx.save();cx.strokeStyle=c;cx.lineWidth=lw;cx.setLineDash(dash?[6,5]:[]);cx.beginPath();cx.arc(q[0],q[1],R+3,0,7);cx.stroke();cx.restore()}
-function boardText(text,x,y,angle,size,weight){cx.save();cx.translate(x,y);if(flip)cx.scale(-1,1);if(angle)cx.rotate(angle);cx.textAlign='center';cx.textBaseline='middle';cx.font=weight+' '+size+'px system-ui,-apple-system,Segoe UI,sans-serif';cx.lineJoin='round';cx.shadowColor='rgba(0,0,0,.72)';cx.shadowBlur=3;cx.fillStyle='#f4e9c9';cx.fillText(text,0,0);cx.restore()}
+function boardText(text,x,y,angle,size,weight){cx.save();cx.translate(x,y);if(angle)cx.rotate(angle);cx.textAlign='center';cx.textBaseline='middle';cx.font=weight+' '+size+'px system-ui,-apple-system,Segoe UI,sans-serif';cx.lineJoin='round';cx.shadowColor='rgba(0,0,0,.72)';cx.shadowBlur=3;cx.fillStyle='#f4e9c9';cx.fillText(text,0,0);cx.restore()}
 function drawBoardStatus(){
  if(!statusText||noteActive)return;
  const compact=matchMedia('(max-width: 900px)').matches;
  const parts=statusText==='AÇILIŞ ATIŞI'?['AÇILIŞ','ATIŞI']:statusText==='SIRA SİZDE'?['SIRA','SİZDE']:statusText==='SIRA BEYAZDA'?['SIRA','BEYAZDA']:statusText==='SIRA SIYAHTA'||statusText==='SIRA SİYAHTA'?['SIRA','SİYAHTA']:statusText==='BİLGİSAYAR OYNUYOR'?['BİLGİSAYAR','OYNUYOR']:[statusText];
  if(compact){
   const t=parts.join(' '),fs=t.length>16?14:17;
-  if(mode==='cpu')boardText(t,470,320,0,fs,800);
-  else{boardText(t,470,306,Math.PI,fs,800);boardText(t,470,334,0,fs,800)}
+  const mx=boardCenterX();
+  if(mode==='cpu')boardText(t,mx,320,0,fs,800);
+  else{boardText(t,mx,306,Math.PI,fs,800);boardText(t,mx,334,0,fs,800)}
  }else{
-  if(parts.length===1)boardText(parts[0],470,320,0,21,850);
-  else{boardText(parts[0],470,304,0,19,850);boardText(parts[1],470,336,0,21,850)}
+  const mx=boardCenterX();
+  if(parts.length===1)boardText(parts[0],mx,320,0,21,850);
+  else{boardText(parts[0],mx,304,0,19,850);boardText(parts[1],mx,336,0,21,850)}
  }
 }
 function drawOpeningNames(){
  if(!openingNames||phase!=='open')return;
  const compact=matchMedia('(max-width: 900px)').matches;
- dd.forEach(q=>{const x=q.x===undefined?(q.p?230:710):q.x;const label=mode==='cpu'?(q.p?'PC':'SİZ'):(q.p?'SİYAH':'BEYAZ');
+ dd.forEach(q=>{const rawX=q.x===undefined?(q.p?230:710):q.x,x=mirrorBoard?LW-rawX:rawX;const label=mode==='cpu'?(q.p?'PC':'SİZ'):(q.p?'SİYAH':'BEYAZ');
   if(compact){boardText(label,x,296,Math.PI,15,850);boardText(label,x,344,0,15,850)}
   else boardText(label,x,256,0,16,850);
  });
@@ -743,7 +896,7 @@ function draw(){
  const w=cv.clientWidth,h=cv.clientHeight,d=devicePixelRatio||1;if(!w)return;
  cx.setTransform(d,0,0,d,0,0);cx.clearRect(0,0,w,h);
  if(h>w){const s=w/LH;cx.transform(0,s,-s,0,w,0)}else{const s=w/LW;cx.scale(s,s)}
- if(flip){cx.translate(LW,0);cx.scale(-1,1)}
+ cx.save();if(mirrorBoard){cx.translate(LW,0);cx.scale(-1,1)}
  drawBg();
  if(dests)dests.forEach((p,k)=>{if(k==='off')return;const x=colX(ptCol(k)),top=k>=13;cx.save();cx.fillStyle='rgba(255,217,102,.38)';tri(x-35,top);cx.restore()});
  for(let a=1;a<=24;a++){const v=S.pts[a];if(!v)continue;const p=v>0?0:1,n=Math.abs(v);for(let i=0;i<n;i++){if(anim&&anim.dst===a&&i===n-1)continue;const q=pos(a,p,i);chk(q[0],q[1],p)}}
@@ -760,15 +913,16 @@ function draw(){
  [1,0].forEach(ex=>dd.forEach((q,i)=>{if((q.tx!==undefined?1:0)!==ex)return;const n=dd.length;let x,al=q.u?.35:1;
   if(q.x!==undefined)x=q.x;else{let o;if(q.tx!==undefined){const t=Math.min(1,(performance.now()-q.t0)/q.d),e=1-Math.pow(1-t,3);o=q.fx+(q.tx-q.fx)*e;al*=Math.min(1,t*1.6)}else o=q.fx!==undefined?q.fx:(i-(n-1)/2)*68;x=(q.p?230:710)+o}
   die(x,q.y||320,rolling?1+Math.floor(performance.now()/80+i*3)%6:q.v,q.p,al)}));
- drawBoardStatus();drawOpeningNames();
  if(anim){const t=Math.min(1,(performance.now()-anim.t0)/anim.d),e=t<.5?2*t*t:1-2*(1-t)*(1-t);chk(anim.x0+(anim.x1-anim.x0)*e,anim.y0+(anim.y1-anim.y0)*e-Math.sin(Math.PI*t)*28,anim.p)}
+ cx.restore();
+ drawBoardStatus();drawOpeningNames();
 }
 function kick(){if(!run){run=1;requestAnimationFrame(fr)}}
 let grow=0;
 function fr(){draw();if(anim&&performance.now()-anim.t0>=anim.d){const r=anim.r;anim=null;draw();r()}if(anim||rolling||performance.now()<grow)requestAnimationFrame(fr);else run=0}
 function size(){const b=$('bw'),aw=b.clientWidth,ah=b.clientHeight,wl=Math.min(aw,ah*LW/LH),wp=Math.min(aw,ah*LH/LW),d=devicePixelRatio||1;let w,h;
  if(wp*wp*LW/LH>wl*wl*LH/LW){w=wp;h=wp*LW/LH}else{w=wl;h=wl*LH/LW}
- cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*d);cv.height=Math.round(h*d);$('side').style.left=matchMedia('(min-aspect-ratio:1/1) and (min-width:560px)').matches?(-Math.max(0,(aw-w)/4))+'px':'0px';const nt=$('nt'),fc=flip?0.53:0.47;nt.style.left=(aw/2+(h>w?0:(fc-0.5)*w))+'px';nt.style.top=(ah/2+(h>w?(fc-0.5)*h:0))+'px'}
+ cv.style.width=w+'px';cv.style.height=h+'px';cv.width=Math.round(w*d);cv.height=Math.round(h*d);$('side').style.left=matchMedia('(min-aspect-ratio:1/1) and (min-width:560px)').matches?(-Math.max(0,(aw-w)/4))+'px':'0px';const nt=$('nt'),nf=boardCenterX()/LW;nt.style.left=(aw/2+(h>w?0:(nf-0.5)*w))+'px';nt.style.top=(ah/2+(h>w?(nf-0.5)*h:0))+'px'}
 new ResizeObserver(()=>{size();kick();if(typeof fitBtns==='function')fitBtns()}).observe($('bw'));
 
 function cancelAnimation(){if(anim){const r=anim.r;anim=null;if(r)r();}}
@@ -810,12 +964,12 @@ function killAI(){killW('ai');killW('sg')}
 function callW(k,data,ms,sync){return new Promise(res=>{if(k==='sg')killW('sg');
  const id=++aid,done=v=>{const q=RQ[k];if(!q||q.id!==id)return;clearTimeout(q.to);RQ[k]=null;res(v)};
  try{const w=WK[k]||wkMake(k);
-  RQ[k]={id:id,res:res,to:setTimeout(()=>{try{w.terminate()}catch(x){}if(WK[k]===w)WK[k]=null;done(null)},ms)};
+  RQ[k]={id:id,res:res,to:setTimeout(()=>{try{w.terminate()}catch(x){}if(WK[k]===w)WK[k]=null;done(k==='ai'?sync():null)},ms)};
   w.onmessage=e=>{if(e.data.id===id)done(e.data.r)};
   w.onerror=()=>{try{w.terminate()}catch(x){}if(WK[k]===w)WK[k]=null;if(RQ[k]&&RQ[k].id===id)done(sync())};
   data.id=id;data.k=k;w.postMessage(data)}
  catch(x){if(RQ[k]&&RQ[k].id===id)done(sync());else res(sync())}})}
-function aiPlan(lv,r){return callW('ai',{s:S,p:1,roll:r,lv:lv},5500,()=>{try{return window.TavlaAI.plan(S,1,r,lv,900)}catch(x){return null}})}
+function aiPlan(lv,r){const fb=lv===2?1400:900;return callW('ai',{s:S,p:1,roll:r,lv:lv},lv===2?5800:5200,()=>{try{return window.TavlaAI.plan(S,1,r,lv,fb)}catch(x){return null}})}
 async function cpuTurn(){const g=gid;phase='wait';busy=true;last=[];msg('Bilgisayar zar atıyor…');await sleep(700);if(g!==gid)return;const r=E.rollTwo(),pp=level?aiPlan(level,r):null;await tumble(1,r);if(g!==gid)return;dice=E.diceFromRoll(r);await sleep(700);if(g!==gid)return;let n=0,plan=pp?await pp:null;if(g!==gid)return;
  for(;;){if(E.winner(S)>=0)break;let m;if(plan){if(!plan.length)break;m=plan.shift()}else{const ms=E.legalMoves(S,1,dice);if(!ms.length)break;m=cpuPick(ms)}msg('Bilgisayar oynuyor…');hl=m.from;kick();await sleep(520);hl=null;if(g!==gid)return;
   await fly(m);if(g!==gid)return;use(m.die);last.push({...m,p:1});if(m.hit)vib();kick();await sleep(380);if(g!==gid)return;n++}
@@ -830,15 +984,13 @@ function hit(x,y){if(x>=925)return'off';if(x>=440&&x<=500)return'bar';const c=x<
 cv.addEventListener('pointerdown',e=>{if(phase!=='move'||busy||isCpu())return;
  const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;let x,y;
  if(r.height>r.width){const s=r.width/LH;x=py/s;y=(r.width-px)/s}else{const s=r.width/LW;x=px/s;y=py/s}
- if(flip)x=LW-x;
- const h=hit(x,y);if(h===null)return;
+ if(mirrorBoard)x=LW-x;const h=hit(x,y);if(h===null)return;
  if(sel===h){sel=null;dests=null;kick();return}
  if(sel!==null&&dests&&dests.has(h)){play(dests.get(h));return}
  if(froms&&froms.has(h)){sel=h;dests=paths(h)}else{sel=null;dests=null}
  kick()});
 function modal(html,cl,cls,lb){setGamePaused(true);canClose=!!cl;const card=$('card');card.className=cls||'';card.setAttribute('aria-label',lb||'Tavla');card.innerHTML=html;$('ov').hidden=false}
-function pvw(){const f=pm==='cpu'&&pf===1;if(f!==flip){flip=f;size();kick()}}
-function closeM(){if(flip!==cflip){flip=cflip;size();kick()}$('ov').hidden=true;canClose=false;setGamePaused(false)}
+function closeM(){if(menuPreviewActive&&!menuPreviewCommitted){mirrorBoard=menuPreviewStart;kick()}menuPreviewActive=false;$('ov').hidden=true;canClose=false;setGamePaused(false)}
 const BGM_TRACKS=['../aud/au01.mp3','../aud/au02.mp3','../aud/au03.mp3','../aud/au04.mp3','../aud/au05.mp3','../aud/au06.mp3'];
 const BGM_VOL=0.30;
 let bgmIdx=E.secureRandInt(BGM_TRACKS.length),bgmOn=false,bgmAud=null,bgmSeq=0,bgmTries=0,bgmFailedSeq=-1,bgmSelfPause=false,bgmHiddenPause=false,bgmFresh=false;
@@ -915,8 +1067,8 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(bgmOn&&!a.paused){bgmHiddenPause=true;bgmPause(a)}}
  else if(bgmHiddenPause){bgmHiddenPause=false;if(bgmOn)bgmPlay(a)}
 });
-function menu(){pm=mode;pl=level;pt=target;pf=cflip?1:0;flip=cflip;modal('<div class="menu-layout"><div class="menu-intro"><div class="h">TAVLA</div><p>Oyun ayarları</p></div><div class="menu-options"><div class="menu-row"><p>Oyun türü</p><div class="seg" id="gm"><button data-m="cpu"'+(pm==='cpu'?' class="on"':'')+'>Bilgisayara karşı</button><button data-m="two"'+(pm==='two'?' class="on"':'')+'>İki kişilik</button></div></div><div class="menu-row" id="gl"'+(pm==='cpu'?'':' hidden')+'><p>Seviye</p><div class="seg" id="gv">'+['Kolay','Orta','Zor'].map((x,i)=>'<button data-l="'+i+'"'+(pl===i?' class="on"':'')+'>'+x+'</button>').join('')+'</div></div><div class="menu-row" id="gd"'+(pm==='cpu'?'':' hidden')+'><p>Taşlarınız</p><div class="seg" id="gf"><button data-f="0" aria-label="Sağ üstten başlar, saat yönünün tersine ilerler"'+(pf===0?' class="on"':'')+'>Sağdan başlar</button><button data-f="1" aria-label="Sol üstten başlar, saat yönünde ilerler"'+(pf===1?' class="on"':'')+'>Soldan başlar</button></div></div><div class="menu-row"><p>Parti</p><div class="seg" id="gt">'+[1,3,5].map(t=>'<button data-t="'+t+'"'+(pt===t?' class="on"':'')+'>'+(t===1?'Tek oyun':t+"'te biter")+'</button>').join('')+'</div></div>'+(phase!=='menu'&&phase!=='over'?'<p class="menu-warn">BAŞLA\'ya basarsanız mevcut oyun ve parti skoru kaybolur.</p>':'')+'<div class="menu-actions"><button type="button" class="bgm-btn" id="bgmMenu" aria-label="Müziği aç"></button><button class="go" id="go">BAŞLA</button>'+(phase!=='menu'&&phase!=='over'?'<button class="go" id="cl">VAZGEÇ</button>':'')+'</div></div></div>',phase!=='menu'&&phase!=='over','menu-card','Oyun ayarları');syncBgmBtns()}
-let rp=0,pm='cpu',pl=1,pt=1,pf=0;
+function menu(){pm=mode;pl=level;pt=target;pd=cpuMirrorPreference?'right':'left';menuPreviewStart=mirrorBoard;menuPreviewActive=true;menuPreviewCommitted=false;mirrorBoard=pm==='cpu'&&pd==='right';kick();modal('<div class="menu-layout"><div class="menu-intro"><div class="h">TAVLA</div><p>Oyun ayarları</p></div><div class="menu-options"><div class="menu-row"><p>Oyun türü</p><div class="seg" id="gm"><button data-m="cpu"'+(pm==='cpu'?' class="on"':'')+'>Bilgisayara karşı</button><button data-m="two"'+(pm==='two'?' class="on"':'')+'>İki kişilik</button></div></div><div class="menu-row" id="gl"'+(pm==='cpu'?'':' hidden')+'><p>Seviye</p><div class="seg" id="gv">'+['Kolay','Orta','Zor'].map((x,i)=>'<button data-l="'+i+'"'+(pl===i?' class="on"':'')+'>'+x+'</button>').join('')+'</div></div><div class="menu-row" id="gd"'+(pm==='cpu'?'':' hidden')+'><p>Taşlarınız</p><div class="seg" id="gdir"><button data-d="left"'+(pd==='left'?' class="on"':'')+'>Sağdan Başlar</button><button data-d="right"'+(pd==='right'?' class="on"':'')+'>Soldan Başlar</button></div></div><div class="menu-row"><p>Parti</p><div class="seg" id="gt">'+[1,3,5].map(t=>'<button data-t="'+t+'"'+(pt===t?' class="on"':'')+'>'+(t===1?'Tek oyun':t+"'te biter")+'</button>').join('')+'</div></div>'+(phase!=='menu'&&phase!=='over'?'<p class="menu-warn">BAŞLA\'ya basarsanız mevcut oyun ve parti skoru kaybolur.</p>':'')+'<div class="menu-actions"><button type="button" class="bgm-btn" id="bgmMenu" aria-label="Müziği aç"></button><button class="go" id="go">BAŞLA</button>'+(phase!=='menu'&&phase!=='over'?'<button class="go" id="cl">VAZGEÇ</button>':'')+'</div></div></div>',phase!=='menu'&&phase!=='over','menu-card','Oyun ayarları');syncBgmBtns()}
+let rp=0,pm='cpu',pl=1,pt=1,pd='left',menuPreviewStart=false,menuPreviewActive=false,menuPreviewCommitted=false;
 function rPage(i){const p=[...document.querySelectorAll('#card .pg')];rp=Math.max(0,Math.min(p.length-1,i));p.forEach((x,k)=>x.classList.toggle('on',k===rp));document.querySelectorAll('#card .rdots span').forEach((x,k)=>x.classList.toggle('on',k===rp));$('rP').disabled=rp===0;$('rN').disabled=rp===p.length-1}
 function rules(){
  const pages=[
@@ -939,13 +1091,13 @@ async function startGame(st,notice){killAI();cancelAnimation();const g=++gid;not
  cur=o.starter;statusText=currentStatus();kick();await sleep(1100);if(g!==gid)return;openingNames=false;dd=[];turnStart()}
 $('ov').addEventListener('click',e=>{const b=e.target.closest('button');
  if(!b){if(e.target.id==='ov'&&canClose)closeM();return}
- if(b.dataset.m){pm=b.dataset.m;pvw();$('gl').hidden=pm!=='cpu';$('gd').hidden=pm!=='cpu';[...$('gm').children].forEach(x=>x.classList.toggle('on',x===b));return}
+ if(b.dataset.m){pm=b.dataset.m;$('gl').hidden=pm!=='cpu';$('gd').hidden=pm!=='cpu';mirrorBoard=pm==='cpu'&&pd==='right';kick();[...$('gm').children].forEach(x=>x.classList.toggle('on',x===b));return}
+ if(b.dataset.d){pd=b.dataset.d;mirrorBoard=pm==='cpu'&&pd==='right';kick();[...$('gdir').children].forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.dataset.l){pl=+b.dataset.l;[...$('gv').children].forEach(x=>x.classList.toggle('on',x===b));return}
- if(b.dataset.f){pf=+b.dataset.f;pvw();[...$('gf').children].forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.dataset.t){pt=+b.dataset.t;[...$('gt').children].forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.id==='rP'){rPage(rp-1);return}if(b.id==='rN'){rPage(rp+1);return}
  if(b.id==='bgmMenu'){toggleBgm();return}
- if(b.id==='go'){const starter=partyDone?partyDone.winner:undefined;partyDone=null;mode=pm;level=pl;target=pt;cflip=flip=mode==='cpu'&&pf===1;size();match=E.newMatch(target);closeM();startGame(starter,starter!==undefined)}
+ if(b.id==='go'){const starter=partyDone?partyDone.winner:undefined;partyDone=null;menuPreviewCommitted=true;mode=pm;level=pl;target=pt;if(mode==='cpu')cpuMirrorPreference=pd==='right';mirrorBoard=mode==='cpu'&&cpuMirrorPreference;match=E.newMatch(target);closeM();size();startGame(starter,starter!==undefined)}
  else if(b.id==='mn'){menu()}
  else if(b.id==='nx'){closeM();startGame(lw,false)}
  
