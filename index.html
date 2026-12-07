@@ -475,6 +475,7 @@ main { max-width: 960px; }
     document.body.appendChild(overlay);
 
     let scrollLockY = 0;
+    let isOpen = false;
     function bodyScrollLock() {
       scrollLockY = window.scrollY;
       document.body.style.position = 'fixed';
@@ -483,11 +484,17 @@ main { max-width: 960px; }
       document.body.style.right = '0';
     }
     function bodyScrollUnlock() {
+      // CSS'teki scroll-behavior: smooth ayarını geçici olarak devre dışı bırak,
+      // böylece konum geri yüklenirken kaydırma animasyonu oluşmaz.
+      const root = document.documentElement;
+      const prevBehavior = root.style.scrollBehavior;
+      root.style.scrollBehavior = 'auto';
       document.body.style.position = '';
       document.body.style.top = '';
       document.body.style.left = '';
       document.body.style.right = '';
       window.scrollTo(0, scrollLockY);
+      root.style.scrollBehavior = prevBehavior;
     }
 
     function openLightbox(){
@@ -495,10 +502,14 @@ main { max-width: 960px; }
       bigImg.alt = trigger.querySelector('img').alt;
       bigImg.onload = function () { bigImg.classList.add('loaded'); };
       bigImg.src = trigger.getAttribute('data-full');
+      if(isOpen) return;
+      isOpen = true;
       overlay.classList.add('show');
       bodyScrollLock();
     }
     function closeLightbox(){
+      if(!isOpen) return;
+      isOpen = false;
       overlay.classList.remove('show');
       bodyScrollUnlock();
       setTimeout(function () {
