@@ -143,11 +143,18 @@ input:focus-visible{outline:2px solid #ffd966;outline-offset:1px}
  .estats b{font-size:18px}
 }
 @media(orientation:landscape) and (max-height:600px){.end{flex-direction:row;gap:28px}}
+
+/* ── Müzik düğmeleri (Tavla'dan uyarlandı) ──
+   Normal modda yazılı düğme (#bBgm): dikeyde 3 sütunlu ızgaranın boş son hücresi, yatayda Kurallar'ın yanındaki boş hücre.
+   Masa modunda her oyuncu bölgesinin başlık satırında sağa yaslı simge düğmesi (ek satır gerekmez). */
+#bBgm{order:6}
+.zhead .bgmz{margin-left:auto;flex:0 0 auto;width:34px;height:30px;padding:0;display:flex;align-items:center;justify-content:center}
+.bgmz svg{width:18px;height:18px;display:block;pointer-events:none}
 </style></head><body>
 <div class="app">
  <div class="title">Türk Daması</div>
  <div class="stage" id="stage">
-  <div class="zone zb" data-c="2" id="zb"><div class="zhead"><div class="ptag t2"><span class="sp b"></span><span>Siyah</span><b class="cB">16</b></div></div><div class="zmsg"></div><div class="zbtns"><button class="a" data-act="draw">Beraberlik</button><button class="a" data-act="res">Pes Et</button><button class="a" data-act="new">Baştan</button><button class="a ic" data-act="rules" aria-label="Kurallar" title="Kurallar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button><button class="a ic" data-act="exit" aria-label="Masa modundan çık" title="Masa modundan çık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div></div>
+  <div class="zone zb" data-c="2" id="zb"><div class="zhead"><div class="ptag t2"><span class="sp b"></span><span>Siyah</span><b class="cB">16</b></div><button class="a bgmz" data-bgm="ic" type="button" aria-pressed="false" aria-label="Müziği aç" title="Müziği aç"></button></div><div class="zmsg"></div><div class="zbtns"><button class="a" data-act="draw">Beraberlik</button><button class="a" data-act="res">Pes Et</button><button class="a" data-act="new">Baştan</button><button class="a ic" data-act="rules" aria-label="Kurallar" title="Kurallar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button><button class="a ic" data-act="exit" aria-label="Masa modundan çık" title="Masa modundan çık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div></div>
   <div id="top">
    <div class="modes" id="modes" role="group" aria-label="Oyun modu"><button data-m="2p">İki<br>oyuncu</button><button data-m="e">Bilgisayar<br>kolay</button><button data-m="m">Bilgisayar<br>orta</button><button data-m="h">Bilgisayar<br>zor</button></div>
    <div class="tags"><div class="ptag t1" id="tag1"><span class="sp w"></span><span id="n1">Beyaz</span><b class="cW">16</b></div><span class="vs">—</span><div class="ptag t2" id="tag2"><span class="sp b"></span><span id="n2">Siyah</span><b class="cB">16</b></div></div>
@@ -156,9 +163,9 @@ input:focus-visible{outline:2px solid #ffd966;outline-offset:1px}
    <div id="end" class="end" hidden></div>
   </div></div>
   <div id="bot"><div class="msg" id="msg" role="status" aria-live="polite"></div>
-   <div class="btns"><button class="a pri" data-act="new" id="bNew">&#8635; <span class="lp">Yeni Oyun</span><span class="lm">Baştan</span></button><button class="a" data-act="table" id="bTable" aria-pressed="false">Masa modu</button><button class="a" data-act="draw" id="bDraw">Beraberlik</button><button class="a" data-act="res" id="bRes">&#9873; Pes Et</button><button class="a" data-act="rules" id="bRules">&#9432; Kurallar</button></div>
+   <div class="btns"><button class="a pri" data-act="new" id="bNew">&#8635; <span class="lp">Yeni Oyun</span><span class="lm">Baştan</span></button><button class="a" data-act="table" id="bTable" aria-pressed="false">Masa modu</button><button class="a" data-act="draw" id="bDraw">Beraberlik</button><button class="a" data-act="res" id="bRes">&#9873; Pes Et</button><button class="a" data-act="rules" id="bRules">&#9432; Kurallar</button><button class="a" id="bBgm" data-bgm="txt" type="button" aria-pressed="false">Müzik OFF</button></div>
    <div class="foot w"><img src="../img/THlogo.webp" alt="Tekin Hoca Logo"></div></div>
-  <div class="zone zw" data-c="1" id="zw"><div class="zhead"><div class="ptag t1"><span class="sp w"></span><span>Beyaz</span><b class="cW">16</b></div></div><div class="zmsg"></div><div class="zbtns"><button class="a" data-act="draw">Beraberlik</button><button class="a" data-act="res">Pes Et</button><button class="a" data-act="new">Baştan</button><button class="a ic" data-act="rules" aria-label="Kurallar" title="Kurallar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button><button class="a ic" data-act="exit" aria-label="Masa modundan çık" title="Masa modundan çık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div></div>
+  <div class="zone zw" data-c="1" id="zw"><div class="zhead"><div class="ptag t1"><span class="sp w"></span><span>Beyaz</span><b class="cW">16</b></div><button class="a bgmz" data-bgm="ic" type="button" aria-pressed="false" aria-label="Müziği aç" title="Müziği aç"></button></div><div class="zmsg"></div><div class="zbtns"><button class="a" data-act="draw">Beraberlik</button><button class="a" data-act="res">Pes Et</button><button class="a" data-act="new">Baştan</button><button class="a ic" data-act="rules" aria-label="Kurallar" title="Kurallar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button><button class="a ic" data-act="exit" aria-label="Masa modundan çık" title="Masa modundan çık"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9l6 6M15 9l-6 6"/></svg></button></div></div>
   <div class="foot tb"><img src="../img/THlogo.webp" alt="Tekin Hoca Logo"></div>
  </div>
  <div class="foot"><img src="../img/THlogo.webp" alt="Tekin Hoca Logo"></div>
@@ -189,6 +196,13 @@ input:focus-visible{outline:2px solid #ffd966;outline-offset:1px}
 <script id="engine">
 function makeEngine(){
  const DR=[-1,1,0,0],DC=[0,0,-1,1],sideOf=p=>(p&1)?1:2;
+ // Zobrist: 64 kare × 4 taş türü (1..4)
+ const Z=[0];
+ (function(){let s=0x9E3779B9|0;const rnd=()=>{s^=s<<13;s^=s>>>17;s^=s<<5;return s>>>0;};
+  for(let i=0;i<64*4;i++)Z.push(rnd()||1);})();
+ function hashBoard(b,sd){let h=sd===1?0xA5A5A5A5:0x5A5A5A5A;
+  for(let i=0;i<64;i++){const p=b[i];if(p)h^=Z[(i<<2)+(p-1)];}return h>>>0;}
+
  function caps(b,sq,sd){const p=b[sq],res=[];let best=0;const path=[sq],cp=[];b[sq]=0;
   const dfs=(cur,dama,last)=>{let any=false;const r=cur>>3,c=cur&7;
    for(let d=0;d<4;d++){if(last>=0&&d===(last^1))continue;
@@ -201,6 +215,7 @@ function makeEngine(){
      while(lr>=0&&lr<8&&lc>=0&&lc<8&&!b[lr*8+lc]){any=true;const l=lr*8+lc;b[m]=0;path.push(l);cp.push(m);dfs(l,true,d);path.pop();cp.pop();b[m]=x;lr+=DR[d];lc+=DC[d];}}}
    if(!any&&cp.length){if(cp.length>best){best=cp.length;res.length=0;}if(cp.length===best)res.push({path:path.slice(),caps:cp.slice()});}};
   dfs(sq,p>=3,-1);b[sq]=p;return{res,best};}
+
  function gen(b,sd){let best=0,all=[];
   for(let s=0;s<64;s++){const p=b[s];if(!p||sideOf(p)!==sd)continue;const{res,best:n}=caps(b,s,sd);if(n>best){best=n;all=res;}else if(n&&n===best)all=all.concat(res);}
   if(best)return all;const out=[];
@@ -208,26 +223,115 @@ function makeEngine(){
    if(p<3){const f=sd===1?0:1;for(const d of[f,2,3]){const nr=r+DR[d],nc=c+DC[d];if(nr>=0&&nr<8&&nc>=0&&nc<8&&!b[nr*8+nc])out.push({path:[s,nr*8+nc],caps:[]});}}
    else for(let d=0;d<4;d++){let nr=r+DR[d],nc=c+DC[d];while(nr>=0&&nr<8&&nc>=0&&nc<8&&!b[nr*8+nc]){out.push({path:[s,nr*8+nc],caps:[]});nr+=DR[d];nc+=DC[d];}}}
   return out;}
+
  function apply(b,mv){const nb=b.slice(),f=mv.path[0],t=mv.path[mv.path.length-1];let p=nb[f];nb[f]=0;for(const c of mv.caps)nb[c]=0;
   if(p<3){const r=t>>3;if((p===1&&r===0)||(p===2&&r===7))p+=2;}nb[t]=p;return nb;}
- function evalB(b){let s=0;for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const r=i>>3,c=i&7;let v;
-  if(p<3){const a=p===1?6-r:r-1;v=100+a*a*2+(a===5?20:0)+(c>=2&&c<=5?3:0);}else v=450+(3.5-Math.abs(c-3.5))*2+(3.5-Math.abs(r-3.5))*2;
-  s+=(p&1)?v:-v;}return s;}
- function order(mv,sd){if(mv[0].caps.length)return;const f=sd===1?-1:1;mv.forEach(m=>{m.k=((m.path[1]>>3)-(m.path[0]>>3)===f)?10:0;});mv.sort((a,b)=>b.k-a.k);}
+
+ // Geliştirilmiş değerlendirme: malzeme, ilerleme, merkez, kaba mobilite, dama hatları
+ function evalB(b){
+  let s=0,wMen=0,bMen=0,wK=0,bK=0;
+  for(let i=0;i<64;i++){
+   const p=b[i];if(!p)continue;const r=i>>3,c=i&7;
+   if(p===1){wMen++;const a=6-r;let v=100+a*a*2+(a>=4?12:0)+(a===5?18:0)+(c>=2&&c<=5?4:0);
+    // kenar yoz biraz daha zayıf
+    if(c===0||c===7)v-=3;s+=v;}
+   else if(p===2){bMen++;const a=r-1;let v=100+a*a*2+(a>=4?12:0)+(a===5?18:0)+(c>=2&&c<=5?4:0);
+    if(c===0||c===7)v-=3;s-=v;}
+   else if(p===3){wK++;let v=380+(3.5-Math.abs(c-3.5))*3+(3.5-Math.abs(r-3.5))*2;
+    // dama için açık hat tahmini (yatay+dikey boş komşu sayısı)
+    let rays=0;for(let d=0;d<4;d++){const nr=r+DR[d],nc=c+DC[d];if(nr>=0&&nr<8&&nc>=0&&nc<8&&!b[nr*8+nc])rays++;}
+    v+=rays*6;s+=v;}
+   else{bK++;let v=380+(3.5-Math.abs(c-3.5))*3+(3.5-Math.abs(r-3.5))*2;
+    let rays=0;for(let d=0;d<4;d++){const nr=r+DR[d],nc=c+DC[d];if(nr>=0&&nr<8&&nc>=0&&nc<8&&!b[nr*8+nc])rays++;}
+    v+=rays*6;s-=v;}
+  }
+  // az taşlı sonda dama değeri biraz daha kritik
+  const total=wMen+bMen+wK+bK;
+  if(total<=8){if(wK)s+=wK*25;if(bK)s-=bK*25;}
+  // kaba tempo: taraf farkı çok büyükse ek
+  s+=(wMen+wK*3)-(bMen+bK*3);
+  return s;
+ }
+
+ // Hamle sıralaması: çok alma > terfi > ileri > diğer
+ function order(mv,sd,b){
+  const fdir=sd===1?-1:1;
+  for(const m of mv){
+   let k=0;
+   if(m.caps.length)k=1000+m.caps.length*100;
+   else{
+    const from=m.path[0],to=m.path[m.path.length-1],p=b[from],tr=to>>3;
+    if(p<3&&((p===1&&tr===0)||(p===2&&tr===7)))k=500;
+    else if(p<3&&((to>>3)-(from>>3))===fdir)k=20;
+    else if(p>=3)k=8;
+   }
+   m.k=k;
+  }
+  mv.sort((a,b)=>b.k-a.k);
+ }
+
  function search(b,sd,level,opts){
-  const cfg=Object.assign({},{e:{d:2,t:250},m:{d:4,t:800},h:{d:16,t:1500}}[level]||{d:2,t:250},opts||{});
+  const cfg=Object.assign({},{e:{d:2,t:280},m:{d:5,t:1200},h:{d:18,t:2800}}[level]||{d:2,t:280},opts||{});
   const moves=gen(b,sd);if(moves.length<2)return moves[0]||null;
-  if(level==='e'&&!opts&&Math.random()<.3)return moves[Math.floor(Math.random()*moves.length)];
-  const t0=Date.now();let stop=false,nodes=0,best=moves[0];order(moves,sd);
-  const nm=(bb,s,depth,alpha,beta,ply,ext)=>{if((++nodes&1023)===0&&Date.now()-t0>cfg.t)stop=true;if(stop)return 0;
-   const mv=gen(bb,s);if(!mv.length)return -100000+ply;
-   if(depth<=0){if(mv[0].caps.length===0||ext>=6)return(s===1?1:-1)*evalB(bb);depth=1;ext++;}
-   order(mv,s);let bv=-Infinity;
-   for(const m of mv){const v=-nm(apply(bb,m),3-s,depth-1,-beta,-alpha,ply+1,ext);if(stop)return 0;if(v>bv)bv=v;if(v>alpha)alpha=v;if(alpha>=beta)break;}return bv;};
-  for(let d=1;d<=cfg.d;d++){let alpha=-Infinity,bl=null,bv=-Infinity;
-   for(const m of moves){const v=-nm(apply(b,m),3-sd,d-1,-Infinity,-alpha,1,0);if(stop)break;if(v>bv){bv=v;bl=m;}if(v>alpha)alpha=v;}
-   if(stop)break;if(bl){best=bl;moves.splice(moves.indexOf(bl),1);moves.unshift(bl);}if(Math.abs(bv)>90000)break;}
-  return best;}
+  if(level==='e'&&!opts&&Math.random()<.28)return moves[Math.floor(Math.random()*moves.length)];
+  // Orta seviyede hafif gürültü: en iyi birkaç aday arasından seçim şansı
+  const t0=Date.now();let stop=false,nodes=0,best=moves[0];
+  order(moves,sd,b);
+  const TT=new Map(); // key -> {d,sc,flag,mvKey}
+  const mvKey=m=>m.path.join('-')+'|'+m.caps.join(',');
+
+  const nm=(bb,s,depth,alpha,beta,ply,ext)=>{
+   if((++nodes&1023)===0&&Date.now()-t0>cfg.t)stop=true;if(stop)return 0;
+   const h=hashBoard(bb,s);
+   const tt=TT.get(h);
+   if(tt&&tt.d>=depth){
+    if(tt.flag===0)return tt.sc;
+    if(tt.flag===1&&tt.sc<=alpha)return alpha;
+    if(tt.flag===2&&tt.sc>=beta)return beta;
+   }
+   const mv=gen(bb,s);
+   if(!mv.length)return -100000+ply;
+   if(depth<=0){
+    if(mv[0].caps.length===0||ext>=8)return(s===1?1:-1)*evalB(bb);
+    depth=1;ext++;
+   }
+   order(mv,s,bb);
+   // TT hamlesini öne al
+   if(tt&&tt.mv){const ix=mv.findIndex(m=>mvKey(m)===tt.mv);if(ix>0){const x=mv[ix];mv.splice(ix,1);mv.unshift(x);}}
+   let bv=-Infinity,a0=alpha,bestM=null;
+   for(const m of mv){
+    const v=-nm(apply(bb,m),3-s,depth-1,-beta,-alpha,ply+1,ext);
+    if(stop)return 0;
+    if(v>bv){bv=v;bestM=m;}
+    if(v>alpha)alpha=v;
+    if(alpha>=beta)break;
+   }
+   if(!stop&&TT.size<250000){
+    const flag=bv<=a0?1:bv>=beta?2:0;
+    TT.set(h,{d:depth,sc:bv,flag,mv:bestM?mvKey(bestM):null});
+   }
+   return bv;
+  };
+
+  for(let d=1;d<=cfg.d;d++){
+   let alpha=-Infinity,bl=null,bv=-Infinity;
+   for(const m of moves){
+    const v=-nm(apply(b,m),3-sd,d-1,-Infinity,-alpha,1,0);
+    if(stop)break;
+    if(v>bv){bv=v;bl=m;}
+    if(v>alpha)alpha=v;
+   }
+   if(stop)break;
+   if(bl){best=bl;const ix=moves.indexOf(bl);if(ix>0){moves.splice(ix,1);moves.unshift(bl);}}
+   if(Math.abs(bv)>90000)break;
+  }
+  // Orta: yakın skorlu ilk birkaç adaydan hafif çeşitlilik
+  if(level==='m'&&!opts&&moves.length>1&&Math.random()<.22){
+   const top=moves.slice(0,Math.min(3,moves.length));
+   return top[Math.floor(Math.random()*top.length)]||best;
+  }
+  return best;
+ }
  return{gen,apply,search,evalB};
 }
 </script>
@@ -459,6 +563,76 @@ window.__t={onCell,act,setMode,setTable,state:()=>({board,turn,moveCount,over,mo
   }
   new MutationObserver(fit).observe(e,{attributes:true,attributeFilter:['hidden','class'],childList:true});
   addEventListener('resize',fit);addEventListener('orientationchange',function(){setTimeout(fit,250)});
+})();
+</script>
+<script>
+/* Arka plan müziği (Tavla'daki sistemden uyarlandı). Parçalar sırayla çalar; varsayılan kapalıdır, tarayıcılar kullanıcı etkileşimi olmadan ses çalmaya izin vermez. */
+(function(){
+ var TR=['../aud/au01.mp3','../aud/au02.mp3','../aud/au03.mp3','../aud/au04.mp3','../aud/au05.mp3','../aud/au06.mp3'],VOL=0.30;
+ var idx=Math.floor(Math.random()*TR.length),on=false,aud=null,seq=0,tries=0,failedSeq=-1,selfPause=false,hiddenPause=false,fresh=false;
+ function icon(o){
+  return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5a2.5 2.5 0 1 1-1.5-2.3V6.5l10-2v8.7a2.5 2.5 0 1 1-1.5-2.3V7.3l-7 1.4v8.8z" fill="currentColor"/>'
+   +(o?'':'<line x1="3.5" y1="3.5" x2="20.5" y2="20.5" stroke="#e0412f" stroke-width="2.6" stroke-linecap="round"/>')+'</svg>';
+ }
+ function sync(){
+  var lb=on?'Müziği kapat':'Müziği aç';
+  [].forEach.call(document.querySelectorAll('[data-bgm]'),function(b){
+   if(b.dataset.bgm==='txt')b.textContent=on?'Müzik ON':'Müzik OFF';else b.innerHTML=icon(on);
+   b.setAttribute('aria-label',lb);b.setAttribute('aria-pressed',on?'true':'false');b.title=lb;b.classList.toggle('on',on);
+  });
+ }
+ function pause(a){if(!a.paused){selfPause=true;a.pause()}}
+ function fail(a){
+  /* Parça açılamadı (eksik/bozuk dosya): hepsi başarısız olana kadar sıradakine geç. */
+  if(!on||failedSeq===seq)return;
+  failedSeq=seq;
+  if(++tries>=TR.length){tries=0;on=false;sync();return}
+  start(a,(idx+1)%TR.length);
+ }
+ function play(a){
+  var s=++seq;a.volume=VOL;
+  var p=a.play();
+  if(p&&p.catch)p.catch(function(e){
+   if(s!==seq||!on)return;
+   if(e&&e.name==='AbortError')return;
+   if(e&&e.name==='NotAllowedError'){on=false;tries=0;sync();return}
+   fail(a);
+  });
+ }
+ function start(a,i){idx=i;a.src=TR[i];play(a)}
+ function ensure(){
+  if(aud)return aud;
+  var a=new Audio(TR[idx]);a.preload='auto';a.volume=VOL;
+  a.addEventListener('playing',function(){tries=0});
+  a.addEventListener('ended',function(){if(on)start(a,(idx+1)%TR.length)});
+  a.addEventListener('error',function(){if(on)fail(a)});
+  /* Dışarıdan duraklatma (arama, başka uygulamanın ses odağı vb.): düğme gerçek durumu göstersin. */
+  a.addEventListener('pause',function(){
+   if(selfPause){selfPause=false;return}
+   if(!on||a.ended||hiddenPause)return;
+   on=false;sync();
+  });
+  aud=a;return a;
+ }
+ function toggle(){
+  var a=ensure();
+  if(on){
+   on=false;hiddenPause=false;seq++;pause(a);
+   idx=(idx+1)%TR.length;fresh=true;   /* sıradaki parça, müzik yeniden açılınca yüklenir */
+   sync();
+  }else{
+   on=true;tries=0;sync();
+   if(fresh||a.error){fresh=false;start(a,idx)}else play(a);
+  }
+ }
+ /* Sekme arka plana geçince müzik durur, geri dönünce (açıksa) devam eder. */
+ document.addEventListener('visibilitychange',function(){
+  var a=aud;if(!a)return;
+  if(document.hidden){if(on&&!a.paused){hiddenPause=true;pause(a)}}
+  else if(hiddenPause){hiddenPause=false;if(on)play(a)}
+ });
+ document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-bgm]');if(b)toggle()});
+ sync();
 })();
 </script>
 </body></html>
