@@ -143,14 +143,14 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
 .seg button.on{color:#20160a;background:linear-gradient(#e6b93f,#b07d08);border-color:rgba(255,217,102,.78);box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .team-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
 .team-pick{display:flex;flex-direction:column;gap:3px;min-width:0;text-align:left;color:#e8d5a0;font-size:11px;font-weight:700}
-.team-pick select.team-value{display:none}
-.team-trigger{width:100%;min-width:0;height:36px;padding:5px 22px 5px 8px;text-align:left;position:relative;color:#f1e2da;background:linear-gradient(180deg,#36241d,#261813);border:1px solid rgba(200,150,12,.55);font:700 12px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.team-trigger:after{content:"";position:absolute;right:9px;top:13px;border:5px solid transparent;border-top-color:#e8d5a0}
-.team-trigger:focus{outline:2px solid rgba(255,217,102,.7);outline-offset:1px}
-.team-menu{position:fixed;z-index:20;overflow-y:auto;overscroll-behavior:contain;max-height:calc(100dvh - 16px);padding:4px;border:1px solid rgba(200,150,12,.75);border-radius:8px;background:#261813;box-shadow:0 8px 24px rgba(0,0,0,.65);-webkit-overflow-scrolling:touch}
-.team-menu button{display:block;width:100%;min-height:36px;padding:7px 10px;text-align:left;border:0;border-radius:5px;color:#f1e2da;background:transparent;font-size:13px;white-space:nowrap}
-.team-menu button[aria-selected="true"]{color:#20160a;background:linear-gradient(#e6b93f,#b07d08)}
-@media(max-width:360px){.team-picks{gap:5px}.team-trigger{font-size:11px;padding-left:5px}}
+.team-select{width:100%;min-width:0;height:36px;padding:5px 8px;text-align:left;border:1px solid rgba(200,150,12,.55);border-radius:7px;color:#f1e2da;background:linear-gradient(180deg,#36241d,#261813);font:700 12px system-ui,-apple-system,"Segoe UI",sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.team-select::after{content:'▾';float:right;margin-left:5px;color:#ffd966}
+.team-select:focus{outline:2px solid rgba(255,217,102,.7);outline-offset:1px}
+.team-popup{position:fixed;z-index:20;overflow-y:auto;overscroll-behavior:contain;padding:4px;border:1px solid rgba(255,217,102,.7);border-radius:8px;background:#261813;box-shadow:0 8px 24px rgba(0,0,0,.7);-webkit-overflow-scrolling:touch}
+.team-popup button{display:block;width:100%;min-height:36px;padding:7px 9px;text-align:left;border:0;border-radius:5px;color:#f1e2da;background:transparent;font:700 12px system-ui,-apple-system,"Segoe UI",sans-serif}
+.team-popup button[aria-selected="true"]{color:#20160a;background:linear-gradient(#e6b93f,#b07d08)}
+.team-popup button:active{transform:none}
+@media(max-width:360px){.team-picks{gap:5px}.team-select{font-size:11px;padding-left:5px}}
 </style></head><body>
 <div id="main">
 <div id="bw"><canvas id="cv"></canvas><div id="nt"></div></div>
@@ -819,14 +819,14 @@ const CLUBS={
  bur:{name:'Bursaspor',abbr:'BS',primary:'#168A45',secondary:'#F4F4EC'},
  fb:{name:'Fenerbahçe',abbr:'FB',primary:'#F1CF00',secondary:'#092B63'},
  gs:{name:'Galatasaray',abbr:'GS',primary:'#B20D36',secondary:'#F6C900'},
- ts:{name:'Trabzonspor',abbr:'TS',primary:'#76243A',secondary:'#55A8D8'},
+ ts:{name:'Trabzonspor',abbr:'TS',primary:'#76243A',secondary:'#55A8D8'}
 };
 const PAIR_COLORS={
  'fb|gs':{gs:{tri:'#B20D36',stitch:'#F6C900'},fb:{tri:'#092B63',stitch:'#F0D21A'}},
  'fb|ts':{fb:{tri:'#F1CF00',stitch:'#092B63'},ts:{tri:'#76243A',stitch:'#55A8D8'}},
  'fb|ibfk':{fb:{tri:'#F1CF00',stitch:'#092B63'},ibfk:{tri:'#F47721',stitch:'#073B75'}},
  'gs|ibfk':{gs:{tri:'#B20D36',stitch:'#F6C900'},ibfk:{tri:'#073B75',stitch:'#F47721'}},
- 'ibfk|ts':{ts:{tri:'#76243A',stitch:'#55A8D8'},ibfk:{tri:'#F47721',stitch:'#F0D21A'}},
+ 'ibfk|ts':{ts:{tri:'#76243A',stitch:'#55A8D8'},ibfk:{tri:'#F47721',stitch:'#073B75'}},
  'bjk|bur':{bur:{tri:'#168A45',stitch:'#F4F4EC'},bjk:{tri:'#17191D',stitch:'#F3F1E9'}}
 };
 const playerClub=p=>teamSelection[p]==='std'?null:CLUBS[teamSelection[p]];
@@ -835,7 +835,7 @@ const nm=()=>[0,1].map(p=>{const c=playerClub(p);return c?c.name:(mode==='cpu'?(
 function hexMix(a,b,t){const A=a.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16)),B=b.match(/[0-9a-f]{2}/gi).map(v=>parseInt(v,16));return '#'+A.map((v,i)=>Math.round(v*(1-t)+B[i]*t).toString(16).padStart(2,'0')).join('')}
 function teamSideColors(p){
  const id=teamSelection[p],other=teamSelection[1-p];
- if(id==='std')return {tri:p?'#46281a':'#f1e2da',stitch:p?'#c9aa6c':'#d5cebe',stone:p?'#2d1f1a':'#eadfc4',stoneDark:p?'#0e0806':'#b8a47c',stoneCenter:p?'#c9aa6c':'#d5cebe',diePip:p?'#fff0c9':'#2a1a0c',isStandard:true};
+ if(id==='std')return {tri:p?'#46281a':'#f1e2da',stitch:p?'#c9aa6c':'#d5cebe',stone:p?'#2d1f1a':'#eadfc4',stoneDark:p?'#0e0806':'#b8a47c',diePip:p?'#fff0c9':'#2a1a0c',isStandard:true};
  let own;
  if(other===id){
   const club=CLUBS[id];
@@ -844,11 +844,7 @@ function teamSideColors(p){
   const pair=other!=='std'?PAIR_COLORS[[id,other].sort().join('|')]:null;
   own=pair&&pair[id]?pair[id]:{tri:CLUBS[id].primary,stitch:CLUBS[id].secondary};
  }
- const club=CLUBS[id];
- const reverse=other===id&&p===1;
- const stone=reverse?club.secondary:club.primary;
- const stoneCenter=reverse?club.primary:club.secondary;
- return {tri:own.tri,stitch:own.stitch,stone:stone,stoneDark:hexMix(stone,'#101010',.28),stoneCenter:stoneCenter,diePip:own.stitch,isStandard:false};
+ return {tri:own.tri,stitch:own.stitch,stone:hexMix(own.tri,'#ffffff',.25),stoneDark:hexMix(own.tri,'#101010',.34),diePip:own.stitch,isStandard:false};
 }
 function currentStatus(){if(mode==='cpu')return cur===1?'BİLGİSAYAR OYNUYOR':'SIRA SİZDE';return cur===0?'SIRA BEYAZDA':'SIRA SİYAHTA'}
 function msg(t){
@@ -917,16 +913,13 @@ function triStroke(x,top){cx.beginPath();if(top){cx.moveTo(x,20);cx.lineTo(x+70,
 function chk(x,y,p){const tc=teamSideColors(p);cx.beginPath();cx.arc(x+1,y+3.5,R-1,0,7);cx.fillStyle='rgba(0,0,0,.38)';cx.fill();
  const g=cx.createRadialGradient(x-R*.3,y-R*.35,R*.1,x,y,R);
  if(tc.isStandard){if(p){g.addColorStop(0,'#76625a');g.addColorStop(.55,'#2d1f1a');g.addColorStop(1,'#0e0806')}else{g.addColorStop(0,'#fffdf5');g.addColorStop(.55,'#eadfc4');g.addColorStop(1,'#b8a47c')}}
- else{g.addColorStop(0,hexMix(tc.stone,'#ffffff',.34));g.addColorStop(.58,tc.stone);g.addColorStop(1,tc.stoneDark)}
- cx.beginPath();cx.arc(x,y,R-1,0,7);cx.fillStyle=g;cx.fill();cx.lineWidth=2;cx.strokeStyle=tc.isStandard?(p?'#e6d6b0':'#5a3a1c'):hexMix(tc.stone,'#101010',.38);cx.stroke();
- if(tc.isStandard){
-  cx.beginPath();cx.arc(x,y,(R-1)*.68,0,7);cx.lineWidth=1.2;cx.strokeStyle=p?'rgba(230,214,176,.35)':'rgba(90,58,28,.45)';cx.stroke();
- }else{
-  const cr=(R-1)*.49;
-  const cg=cx.createRadialGradient(x-cr*.28,y-cr*.35,cr*.08,x,y,cr);
-  cg.addColorStop(0,hexMix(tc.stoneCenter,'#ffffff',.16));cg.addColorStop(1,tc.stoneCenter);
-  cx.beginPath();cx.arc(x,y,cr,0,7);cx.fillStyle=cg;cx.fill();
-  cx.lineWidth=1.6;cx.strokeStyle=hexMix(tc.stoneCenter,'#101010',.48);cx.stroke();
+ else{g.addColorStop(0,hexMix(tc.stone,'#ffffff',.42));g.addColorStop(.55,tc.stone);g.addColorStop(1,tc.stoneDark)}
+ cx.beginPath();cx.arc(x,y,R-1,0,7);cx.fillStyle=g;cx.fill();cx.lineWidth=2;cx.strokeStyle=tc.isStandard?(p?'#e6d6b0':'#5a3a1c'):hexMix(tc.tri,'#ffffff',.5);cx.stroke();
+ cx.beginPath();cx.arc(x,y,(R-1)*.68,0,7);
+ if(tc.isStandard){cx.lineWidth=1.2;cx.strokeStyle=p?'rgba(230,214,176,.35)':'rgba(90,58,28,.45)';cx.stroke()}
+ else{
+  cx.lineWidth=4.6;cx.strokeStyle=hexMix(tc.stitch,'#101010',.38);cx.stroke();
+  cx.lineWidth=2.9;cx.strokeStyle=tc.stitch;cx.stroke();
  }
 }
 function die(x,y,v,p,al){const tc=teamSideColors(p);cx.save();cx.globalAlpha=al;const g=cx.createLinearGradient(x-25,y-27,x+25,y+27);g.addColorStop(0,tc.isStandard?(p?'#6a5750':'#f6e6bd'):hexMix(tc.tri,'#ffffff',.22));g.addColorStop(1,tc.isStandard?(p?'#1e1512':'#c9aa6c'):hexMix(tc.tri,'#101010',.26));cx.fillStyle=g;cx.strokeStyle=tc.isStandard?(p?'rgba(230,214,176,.85)':'rgba(55,32,10,.95)'):hexMix(tc.tri,'#ffffff',.45);cx.lineWidth=2.5;cx.shadowColor='rgba(0,0,0,.55)';cx.shadowBlur=9;cx.shadowOffsetY=4;rr(x-28,y-28,56,56,10);cx.fill();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.stroke();
@@ -1054,8 +1047,8 @@ cv.addEventListener('pointerdown',e=>{if(phase!=='move'||busy||isCpu())return;
  if(sel!==null&&dests&&dests.has(h)){play(dests.get(h));return}
  if(froms&&froms.has(h)){sel=h;dests=paths(h)}else{sel=null;dests=null}
  kick()});
-function modal(html,cl,cls,lb){setGamePaused(true);canClose=!!cl;const card=$('card');card.className=cls||'';card.setAttribute('aria-label',lb||'Tavla');card.innerHTML=html;$('ov').hidden=false}
-function closeM(){if(menuPreviewActive&&!menuPreviewCommitted){mirrorBoard=menuPreviewStart;teamSelection=menuTeamStart.slice();score();kick()}menuPreviewActive=false;$('ov').hidden=true;canClose=false;setGamePaused(false)}
+function modal(html,cl,cls,lb){closeTeamPopup();setGamePaused(true);canClose=!!cl;const card=$('card');card.className=cls||'';card.setAttribute('aria-label',lb||'Tavla');card.innerHTML=html;$('ov').hidden=false}
+function closeM(){closeTeamPopup();if(menuPreviewActive&&!menuPreviewCommitted){mirrorBoard=menuPreviewStart;teamSelection=menuTeamStart.slice();score();kick()}menuPreviewActive=false;$('ov').hidden=true;canClose=false;setGamePaused(false)}
 const BGM_TRACKS=['../aud/au01.mp3','../aud/au02.mp3','../aud/au03.mp3','../aud/au04.mp3','../aud/au05.mp3','../aud/au06.mp3'];
 const BGM_VOL=0.30;
 let bgmIdx=E.secureRandInt(BGM_TRACKS.length),bgmOn=false,bgmAud=null,bgmSeq=0,bgmTries=0,bgmFailedSeq=-1,bgmSelfPause=false,bgmHiddenPause=false,bgmFresh=false;
@@ -1132,41 +1125,31 @@ document.addEventListener('visibilitychange',()=>{
  if(document.hidden){if(bgmOn&&!a.paused){bgmHiddenPause=true;bgmPause(a)}}
  else if(bgmHiddenPause){bgmHiddenPause=false;if(bgmOn)bgmPlay(a)}
 });
-function teamOptions(selected){return '<option value="std"'+(selected==='std'?' selected':'')+'>Standart</option>'+Object.entries(CLUBS).map(([id,c])=>'<option value="'+id+'"'+(selected===id?' selected':'')+'>'+c.name+'</option>').join('')}
+function teamOptions(index){const selected=teamSelection[index],label=selected==='std'?'Standart':CLUBS[selected].name;return '<button type="button" class="team-select" id="team'+index+'" data-team-toggle="'+index+'" aria-haspopup="listbox" aria-expanded="false">'+label+'</button>'}
 function syncTeamSelects(){
- const a=$('team0'),b=$('team1');if(!a||!b)return;
- [a,b].forEach((el,i)=>{el.value=teamSelection[i];const trigger=$('teamTrigger'+i);if(trigger){const c=CLUBS[teamSelection[i]];trigger.textContent=c?c.name:'Standart';trigger.setAttribute('aria-label',(i?'Siyah':'Beyaz')+' oyuncu takımı: '+trigger.textContent)}});
+ [0,1].forEach(i=>{const b=$('team'+i);if(b)b.textContent=teamSelection[i]==='std'?'Standart':CLUBS[teamSelection[i]].name});
 }
-let activeTeamMenu=null,activeTeamTrigger=null;
-function closeTeamMenu(){if(activeTeamMenu){activeTeamMenu.remove();activeTeamMenu=null}if(activeTeamTrigger){activeTeamTrigger.setAttribute('aria-expanded','false');activeTeamTrigger=null}}
-function openTeamMenu(index,trigger){
- closeTeamMenu();
- const options=[['std','Standart'],...Object.entries(CLUBS).map(([id,c])=>[id,c.name])];
- const menu=document.createElement('div');menu.className='team-menu';menu.setAttribute('role','listbox');menu.setAttribute('aria-label','Takım seçimi');
- options.forEach(([id,label])=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.dataset.value=id;b.setAttribute('role','option');b.setAttribute('aria-selected',teamSelection[index]===id?'true':'false');menu.appendChild(b)});
- document.body.appendChild(menu);activeTeamMenu=menu;activeTeamTrigger=trigger;trigger.setAttribute('aria-expanded','true');
- const r=trigger.getBoundingClientRect(),pad=8,viewH=document.documentElement.clientHeight;
- const maxH=Math.max(100,viewH-pad*2),desired=Math.min(options.length*40+8,maxH);
- const below=viewH-r.bottom-pad,above=r.top-pad;
- const openUp=below<desired&&above>below;
- const h=Math.min(desired,openUp?above:below);
- menu.style.maxHeight=Math.max(80,h)+'px';
- const width=Math.min(Math.max(r.width,150),window.innerWidth-pad*2);
- const left=Math.max(pad,Math.min(r.left,window.innerWidth-width-pad));
- menu.style.width=width+'px';menu.style.left=left+'px';
- menu.style.top=(openUp?Math.max(pad,r.top-h):Math.min(viewH-h-pad,r.bottom))+'px';
- const selected=menu.querySelector('[aria-selected="true"]');if(selected)selected.scrollIntoView({block:'nearest'});
- menu.addEventListener('click',e=>{const item=e.target.closest('button[data-value]');if(!item)return;const sel=$('team'+index);sel.value=item.dataset.value;sel.dispatchEvent(new Event('change',{bubbles:true}));closeTeamMenu();trigger.focus()});
+function closeTeamPopup(){const pop=$('teamPopup');if(pop)pop.remove();document.querySelectorAll('[data-team-toggle]').forEach(b=>b.setAttribute('aria-expanded','false'))}
+function openTeamPopup(index,anchor){
+ closeTeamPopup();
+ const r=anchor.getBoundingClientRect(),margin=8,gap=5,items=[['std','Standart'],...Object.entries(CLUBS).map(([id,c])=>[id,c.name])];
+ const pop=document.createElement('div');pop.id='teamPopup';pop.className='team-popup';pop.setAttribute('role','listbox');
+ pop.innerHTML=items.map(([id,name])=>'<button type="button" role="option" data-team-choice="'+index+'" data-team-value="'+id+'" aria-selected="'+(teamSelection[index]===id?'true':'false')+'">'+name+'</button>').join('');
+ $('ov').appendChild(pop);
+ const below=window.innerHeight-r.bottom-margin,above=r.top-margin,openUp=above>below;
+ const available=Math.max(40,(openUp?above:below)-gap),desired=Math.min(280,items.length*40+8),height=Math.min(desired,available);
+ const width=Math.min(r.width,window.innerWidth-margin*2),left=Math.max(margin,Math.min(r.left,window.innerWidth-width-margin));
+ pop.style.left=left+'px';pop.style.width=width+'px';pop.style.maxHeight=height+'px';
+ if(openUp){pop.style.bottom=(window.innerHeight-r.top+gap)+'px';pop.style.top='auto'}
+ else{pop.style.top=(r.bottom+gap)+'px';pop.style.bottom='auto'}
+ anchor.setAttribute('aria-expanded','true');
+ const active=pop.querySelector('[aria-selected="true"]');if(active)pop.scrollTop=active.offsetTop;
 }
-document.addEventListener('pointerdown',e=>{if(activeTeamMenu&&!activeTeamMenu.contains(e.target)&&!e.target.closest('.team-trigger'))closeTeamMenu()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&activeTeamMenu){closeTeamMenu();e.preventDefault()}});
-window.addEventListener('resize',closeTeamMenu,{passive:true});
-window.addEventListener('orientationchange',closeTeamMenu,{passive:true});
 function menu(){
  pm=mode;pl=level;pt=target;pd=cpuMirrorPreference?'right':'left';menuPreviewStart=mirrorBoard;menuTeamStart=teamSelection.slice();menuPreviewActive=true;menuPreviewCommitted=false;
  mirrorBoard=pm==='cpu'&&pd==='right';kick();
  const who0=pm==='cpu'?'Siz':'Beyaz oyuncu',who1=pm==='cpu'?'Bilgisayar':'Siyah oyuncu';
- modal('<div class="menu-layout"><div class="menu-options"><div class="menu-row"><div class="seg" id="gm"><button data-m="cpu"'+(pm==='cpu'?' class="on"':'')+'>Bilgisayara karşı</button><button data-m="two"'+(pm==='two'?' class="on"':'')+'>İki kişilik</button></div></div><div class="menu-row" id="gl"'+(pm==='cpu'?'':' hidden')+'><p>Seviye</p><div class="seg" id="gv">'+['Kolay','Orta','Zor'].map((x,i)=>'<button data-l="'+i+'"'+(pl===i?' class="on"':'')+'>'+x+'</button>').join('')+'</div></div><div class="menu-row" id="gd"'+(pm==='cpu'?'':' hidden')+'><p>Taşlarınız</p><div class="seg" id="gdir"><button data-d="left"'+(pd==='left'?' class="on"':'')+'>Sağdan Başlar</button><button data-d="right"'+(pd==='right'?' class="on"':'')+'>Soldan Başlar</button></div></div><div class="menu-row"><p>Şampiyonlar Teması</p><div class="team-picks"><div class="team-pick"><span>'+who0+'</span><button type="button" class="team-trigger" id="teamTrigger0" aria-haspopup="listbox" aria-expanded="false">'+(CLUBS[teamSelection[0]]?CLUBS[teamSelection[0]].name:'Standart')+'</button><select class="team-value" id="team0" aria-hidden="true" tabindex="-1">'+teamOptions(teamSelection[0])+'</select></div><div class="team-pick"><span>'+who1+'</span><button type="button" class="team-trigger" id="teamTrigger1" aria-haspopup="listbox" aria-expanded="false">'+(CLUBS[teamSelection[1]]?CLUBS[teamSelection[1]].name:'Standart')+'</button><select class="team-value" id="team1" aria-hidden="true" tabindex="-1">'+teamOptions(teamSelection[1])+'</select></div></div></div><div class="menu-row"><p>Parti</p><div class="seg" id="gt">'+[1,3,5].map(t=>'<button data-t="'+t+'"'+(pt===t?' class="on"':'')+'>'+(t===1?'Tek oyun':t+"'te biter")+'</button>').join('')+'</div></div>'+(phase!=='menu'&&phase!=='over'?'<p class="menu-warn">BAŞLA\'ya basarsanız mevcut oyun ve parti skoru kaybolur.</p>':'')+'<div class="menu-actions"><button type="button" class="bgm-btn" id="bgmMenu" aria-label="Müziği aç"></button><button class="go" id="go">BAŞLA</button>'+(phase!=='menu'&&phase!=='over'?'<button class="go" id="cl">VAZGEÇ</button>':'')+'</div></div></div>',phase!=='menu'&&phase!=='over','menu-card','Oyun ayarları');
+ modal('<div class="menu-layout"><div class="menu-options"><div class="menu-row"><div class="seg" id="gm"><button data-m="cpu"'+(pm==='cpu'?' class="on"':'')+'>Bilgisayara karşı</button><button data-m="two"'+(pm==='two'?' class="on"':'')+'>İki kişilik</button></div></div><div class="menu-row" id="gl"'+(pm==='cpu'?'':' hidden')+'><p>Seviye</p><div class="seg" id="gv">'+['Kolay','Orta','Zor'].map((x,i)=>'<button data-l="'+i+'"'+(pl===i?' class="on"':'')+'>'+x+'</button>').join('')+'</div></div><div class="menu-row" id="gd"'+(pm==='cpu'?'':' hidden')+'><p>Taşlarınız</p><div class="seg" id="gdir"><button data-d="left"'+(pd==='left'?' class="on"':'')+'>Sağdan Başlar</button><button data-d="right"'+(pd==='right'?' class="on"':'')+'>Soldan Başlar</button></div></div><div class="menu-row"><p>Şampiyonlar Teması</p><div class="team-picks"><label class="team-pick"><span>'+who0+'</span>'+teamOptions(0)+'</label><label class="team-pick"><span>'+who1+'</span>'+teamOptions(1)+'</label></div></div><div class="menu-row"><p>Parti</p><div class="seg" id="gt">'+[1,3,5].map(t=>'<button data-t="'+t+'"'+(pt===t?' class="on"':'')+'>'+(t===1?'Tek oyun':t+"'te biter")+'</button>').join('')+'</div></div>'+(phase!=='menu'&&phase!=='over'?'<p class="menu-warn">BAŞLA\'ya basarsanız mevcut oyun ve parti skoru kaybolur.</p>':'')+'<div class="menu-actions"><button type="button" class="bgm-btn" id="bgmMenu" aria-label="Müziği aç"></button><button class="go" id="go">BAŞLA</button>'+(phase!=='menu'&&phase!=='over'?'<button class="go" id="cl">VAZGEÇ</button>':'')+'</div></div></div>',phase!=='menu'&&phase!=='over','menu-card','Oyun ayarları');
  syncTeamSelects();syncBgmBtns();
 }
 let rp=0,pm='cpu',pl=1,pt=1,pd='left',menuPreviewStart=false,menuPreviewActive=false,menuPreviewCommitted=false;
@@ -1190,10 +1173,11 @@ async function startGame(st,notice){killAI();cancelAnimation();const g=++gid;not
  if(st!==undefined){cur=st;dd=[];if(notice){await rematchNotice(st);if(g!==gid)return}turnStart();return}
  const o=E.openingRoll();msg('Açılış atışı…');openingNames=true;dd=[{x:710,y:320,v:o.dice[0],p:0,u:false},{x:230,y:320,v:o.dice[1],p:1,u:false}];rolling=1;kick();await sleep(1500);if(g!==gid)return;rolling=0;kick();
  cur=o.starter;statusText=currentStatus();kick();await sleep(1100);if(g!==gid)return;openingNames=false;dd=[];turnStart()}
-$('ov').addEventListener('change',e=>{if(e.target.id==='team0'||e.target.id==='team1'){const i=e.target.id==='team0'?0:1;teamSelection[i]=e.target.value;syncTeamSelects();score();kick()}});
 $('ov').addEventListener('click',e=>{const b=e.target.closest('button');
+ if(b&&b.dataset.teamToggle!==undefined){openTeamPopup(+b.dataset.teamToggle,b);return}
+ if(b&&b.dataset.teamChoice!==undefined){const i=+b.dataset.teamChoice;teamSelection[i]=b.dataset.teamValue;closeTeamPopup();syncTeamSelects();score();kick();return}
+ if(!$('teamPopup')||!e.target.closest('#teamPopup'))closeTeamPopup();
  if(!b){if(e.target.id==='ov'&&canClose)closeM();return}
- if(b.classList.contains('team-trigger')){const i=b.id==='teamTrigger0'?0:1;openTeamMenu(i,b);return}
  if(b.dataset.m){pm=b.dataset.m;$('gl').hidden=pm!=='cpu';$('gd').hidden=pm!=='cpu';$('team0').previousElementSibling.textContent=pm==='cpu'?'Siz':'Beyaz oyuncu';$('team1').previousElementSibling.textContent=pm==='cpu'?'Bilgisayar':'Siyah oyuncu';mirrorBoard=pm==='cpu'&&pd==='right';kick();[...$('gm').children].forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.dataset.d){pd=b.dataset.d;mirrorBoard=pm==='cpu'&&pd==='right';kick();[...$('gdir').children].forEach(x=>x.classList.toggle('on',x===b));return}
  if(b.dataset.l){pl=+b.dataset.l;[...$('gv').children].forEach(x=>x.classList.toggle('on',x===b));return}
