@@ -41,6 +41,8 @@ br.lb{display:none}
 button{font:inherit;font-weight:700;padding:10px 6px;border-radius:8px;border:1px solid rgba(255,217,102,.6);color:#20160a;background:linear-gradient(#e6b93f,#b07d08);cursor:pointer}
 button:active:not(:disabled){transform:scale(.96)}
 button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
+button:focus-visible{outline:3px solid #5ee0ff;outline-offset:3px}
+#card [tabindex="-1"]:focus{outline:none}
 @media(hover:hover){button:hover:not(:disabled){filter:brightness(1.12)}}
 #ft{flex:none;height:min(34px,5dvh);display:flex;justify-content:center;pointer-events:none}
 @media(orientation:portrait) and (max-height:759px){#ft{display:none}}
@@ -172,6 +174,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
 #card.menu-card .menu-row p{white-space:normal;line-height:1.2}
 #assist{width:100%;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:5px}
 #assist button{width:100%;height:43px;min-height:0;margin:0}
+#hintBtn{display:flex;align-items:center;justify-content:center;text-align:center;line-height:1;padding:0 2px}
 #hintBtn[aria-pressed="true"]{background:#fff1cb;box-shadow:inset 0 2px 6px rgba(0,0,0,.45)}
 #hintBtn:disabled{opacity:.45;cursor:default}
 /* Yan panel: düğmelerin yeri baştan ayrılır */
@@ -196,7 +199,7 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
 <div id="ft"><img src="../img/THlogo.webp" alt="" onerror="this.remove()"></div>
 </aside></div>
 <div id="tipStrip" aria-live="polite" hidden></div>
-<div id="ov" hidden><div id="card" role="dialog" aria-modal="true" aria-label="Tavla"></div></div>
+<div id="ov" hidden><div id="card" role="dialog" aria-modal="true" aria-label="Tavla" tabindex="-1"></div></div>
 <script id="eng">
 (function (root) {
   'use strict';
@@ -630,6 +633,23 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     return t.value[t.id.get(boKey(c))];
   }
 
+  // Sıradaki turda en az bir pul toplayabilme olasılığı (0-1); temas yokken kesindir.
+  function offChance(s, p) {
+    let t = 0;
+    for (const [roll, weight] of ROLLS) {
+      const memo = new Map(), seen = new Set();
+      const off = (st, ds) => E.legalMoves(st, p, ds, memo).some(m => {
+        if (m.to === 'off') return true;
+        const n = E.applyMove(st, p, m), d2 = rm(ds, m.die), k = sk(n) + '#' + d2.join('');
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return off(n, d2);
+      });
+      if (off(s, E.diceFromRoll(roll))) t += weight;
+    }
+    return t / 36;
+  }
+
   function plan(s, p, roll, lv, ms) {
     const bk = book(s, p, roll, lv); if (bk) return bk;
     // Zor seviyede varsayılan bütçe yükseltilir; worker zaman aşımı 5500 ms.
@@ -652,6 +672,18 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
         if (v > tv) { tv = v; top = x; }
       }
       return top.o.mv;
+    }
+    // Mars tehlikesi (hiç pul toplanmamış, rakibin en çok 6 pulu kalmış):
+    // önce sıradaki turda pul toplama olasılığı, sonra konum değeri.
+    if (lv > 0 && !contact(s) && s.off[p] === 0 && outH(s, p) > 0 && 15 - s.off[q] <= 6) {
+      let top = null, tc = -1, tv = -Infinity;
+      for (const o of outs) {
+        const r = o.s.off[p] > 0 ? 2 : offChance(o.s, p);
+        if (r < tc) continue;
+        const v = ev(o.s, p, q, lv > 1);
+        if (r > tc || v > tv) { top = o; tc = r; tv = v; }
+      }
+      return top.mv;
     }
     // Temas bitmiş ve bütün pullar evdeyse tablo kullanılır.
     if (lv > 0 && !contact(s) && outH(s, p) === 0) {
@@ -935,15 +967,26 @@ button:disabled{opacity:.35;filter:grayscale(.6);cursor:default}
     let st = s;
     for (const m of mv) st = E.applyMove(st, p, m);
     const k = p ? -1 : 1, why = [];
-    if (mv.some(m => m.hit)) why.push('rakip pulu vuruyor');
-    if (st.pts.some((v, a) => a > 0 && v * k >= 2 && s.pts[a] * k < 2)) why.push('hane kapatıyor');
-    if (st.off[p] > s.off[p]) why.push('pul topluyor');
-    if (contact(st)) { const r = Math.round(hitChance(st, p) * 36); why.push(r ? 'vurulma riski ' + r + '/36' : 'sonraki turda vurulma riski yok'); }
-    else why.push('yarışta ilerliyor');
-    const t = why.join(', ');
-    return { mv: mv, why: t.charAt(0).toLocaleUpperCase('tr') + t.slice(1) + '.' };
+    const hitCount = mv.filter(m => m.hit).length;
+    if (hitCount === 1) why.push('Rakibin açık pulunu vuruyor.');
+    else if (hitCount > 1) why.push('Rakibin ' + hitCount + ' açık pulunu vuruyor.');
+    const closedCount = st.pts.reduce((n, v, a) => n + (a > 0 && v * k >= 2 && s.pts[a] * k < 2 ? 1 : 0), 0);
+    if (closedCount === 1) why.push('Bir haneyi kapatıyor.');
+    else if (closedCount > 1) why.push(closedCount + ' haneyi kapatıyor.');
+    const borneOff = st.off[p] - s.off[p];
+    if (borneOff === 1) why.push('Bir pulunu topluyor.');
+    else if (borneOff > 1) why.push(borneOff + ' pulunu topluyor.');
+    // Yalnızca hamle sonucundan kesin olarak doğrulanabilen gerekçeler gösterilir.
+    // Risk olasılığı veya yarış değerlendirmesi, tek başına bu hamlenin neden iyi
+    // olduğunu kanıtlamadığından öğretici açıklamaya eklenmez.
+    if (!why.length) why.push('Bilgisayar, bu hamleyi öneriyor.');
+    if (contact(st)) {
+      const r = Math.round(hitChance(st, p) * 36);
+      why.push(r === 0 ? 'Vurulma riski yok.' : 'Vurulma riski ' + (r <= 9 ? 'düşük.' : r <= 18 ? 'orta.' : 'yüksek.'));
+    }
+    return { mv: mv, why: why.join(' ') };
   }
-  const api = { hint: hint, bearoffTurns: bearoffTurns, bearoffTable: bearoffTable, suggestRoll: suggestRoll, plan: plan, ev: ev, outcomes: outcomes, book: book, suggest: suggest, hitProbabilities: hitProbabilities };
+  const api = { offChance: offChance, hint: hint, bearoffTurns: bearoffTurns, bearoffTable: bearoffTable, suggestRoll: suggestRoll, plan: plan, ev: ev, outcomes: outcomes, book: book, suggest: suggest, hitProbabilities: hitProbabilities };
   G.TavlaAI = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })();
@@ -1126,7 +1169,6 @@ function placeAssist(){const a=$('assist'),sb=$('scoreboard');
  if(sideMQ.matches)document.querySelector('.brow').after(a);else sb.insertBefore(a,sb.children[1]);
  sb.classList.toggle('mid',!sideMQ.matches)}
 sideMQ.addEventListener('change',placeAssist);placeAssist();
-setInterval(tipSync,250);
 // Hesap zar atılınca arka planda başlar; sonuç yalnızca düğmeye basılınca gösterilir.
 let tipJob=null;
 const tipLocal=d=>{try{return window.TavlaAI.hint(d.s,d.p,d.dice)}catch(x){return null}};
@@ -1136,10 +1178,22 @@ function tipGet(){const k=tipKey();if(tipJob&&tipJob.key===k)return tipJob;
 $('hintBtn').onclick=()=>{if(phase!=='move'||busy||isCpu())return;
  if(tip&&tip.key===tipKey()){tip.on=!tip.on;tipSync();kick();return}
  const job=tipGet(),k=job.key;tipWait=k;kick();
- job.res.then(r=>{r=r||(k===tipKey()?tipLocal(job.data):null);if(tipWait===k)tipWait='';if(r&&k===tipKey())tip={key:k,on:true,mv:r.mv,why:'Önerilen hamle: '+r.why};kick()})};
+ job.res.then(r=>{r=r||(k===tipKey()?tipLocal(job.data):null);if(tipWait===k)tipWait='';if(r&&k===tipKey())tip={key:k,on:true,mv:r.mv,why:r.why};kick()})};
 // Kaynaktan hedefe kesikli çizgi ve sıra numarası.
-function drawTip(){if(!tipShown())return;const used={};
- tip.mv.forEach((m,i)=>{const j=used[m.to]||0;used[m.to]=j+1;const a=pos(m.from,cur,Math.max(0,cnt(m.from,cur)-1)),b=pos(m.to,cur,cnt(m.to,cur)+j);
+function drawTip(){if(!tipShown())return;
+ const counts={pts:Array(25).fill(0),bar:S.bar.slice(),off:S.off.slice()};
+ for(let a=1;a<=24;a++)counts.pts[a]=cnt(a,cur);
+ const tipPos=(w,p,i)=>{
+  if(w==='off')return[955,p?26+i*13:LH-26-i*13];
+  if(w==='bar'){const n=Math.max(counts.bar[p],1),sp=Math.min(2*R,190/Math.max(n-1,1));return[BAR_CENTER,p?LH/2-R-48-i*sp:LH/2+R+48+i*sp]}
+  const n=Math.max(counts.pts[w],1),sp=n>5?(270-2*R)/(n-1):2*R;
+  return[colX(ptCol(w)),w>=13?20+R+i*sp:LH-20-R-i*sp]
+ };
+ tip.mv.forEach((m,i)=>{
+  const fromIndex=m.from==='bar'?counts.bar[cur]-1:counts.pts[m.from]-1,a=tipPos(m.from,cur,Math.max(0,fromIndex));
+  if(m.from==='bar')counts.bar[cur]--;else counts.pts[m.from]--;
+  const toIndex=m.to==='off'?counts.off[cur]:counts.pts[m.to],b=tipPos(m.to,cur,toIndex);
+  if(m.to==='off')counts.off[cur]++;else counts.pts[m.to]++;
   cx.save();cx.strokeStyle='#5ee0ff';cx.lineWidth=3;cx.setLineDash([9,7]);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();cx.setLineDash([]);
   cx.translate(b[0],b[1]);if(mirrorBoard)cx.scale(-1,1);cx.fillStyle='#0b3d4a';cx.beginPath();cx.arc(0,0,15,0,7);cx.fill();cx.stroke();
   cx.fillStyle='#fff';cx.font='700 18px system-ui,sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(String(i+1),0,1);cx.restore()})}
@@ -1183,9 +1237,11 @@ function fly(m){if(!sugSafe)hideSug();return new Promise(res=>{const p=cur,a=pos
 const dfo=(q,i)=>q.tx!==undefined?q.tx:q.fx!==undefined?q.fx:i;
 function use(d){const q=dd.map((x,i)=>[x,dfo(x,i)]).filter(a=>a[0].v===d&&!a[0].u).sort((a,b)=>a[1]-b[1])[0];if(q)q[0].u=true;dice=rm(dice,d)}
 function score(){$('scoreName0').textContent=playerLabel(0);$('scoreName1').textContent=playerLabel(1);$('scoreValue0').textContent=match?match.score[0]:0;$('scoreValue1').textContent=match?match.score[1]:0}
-let sugTok=0;
+let sugTok=0,sugPositionKey='';
 function showSug(on){$('suggestion').hidden=!on;fitBtns()}
-function hideSug(){sugTok++;sugSafe=false;pendingSuggestion=null;killW('sg');if(!$('suggestion').hidden)showSug(false)}
+function suggestionKey(st,p,d){return [gid,p,st.pts.join(','),st.bar.join(','),st.off.join(','),(d||[]).join(',')].join('|')}
+function suggestionIsCurrent(sg){return !!sg&&sg.gid===gid}
+function hideSug(){sugTok++;sugSafe=false;pendingSuggestion=null;sugPositionKey='';killW('sg');const b=$('suggestBtn');b.classList.remove('sg','sg-mars','sg-new');if(!$('suggestion').hidden)showSug(false)}
 // Işıltı: yeni öneride 2 nabız, sonra sabit; reddedilen öneride yok.
 function glowSug(){const b=$('suggestBtn'),sg=pendingSuggestion;if(!sg)return;const k=sg.winner+':'+sg.points;
  if($('suggestion').hidden)b.classList.remove('sg-new');
@@ -1193,15 +1249,18 @@ function glowSug(){const b=$('suggestBtn'),sg=pendingSuggestion;if(!sg)return;co
  if(k===sugRejected)b.classList.remove('sg-new');else if(k!==sugSeen){sugSeen=k;b.classList.remove('sg-new');void b.offsetWidth;b.classList.add('sg-new')}}
 // Sonuç önerisi: her tur başında ve zar atıldıktan sonra hesaplanır; yalnızca sonuç kesinse görünür.
 function inspectForcedResult(nextTurn,roll){
+ // Görünen öneri, yeni sonuç gelene kadar ekranda kalır.
+ sugSafe=false;
  if(typeof window.TavlaAI?.suggest!=='function')return;
- const g=gid,tok=++sugTok,st=S,d=roll?roll.slice():null;sugSafe=false;
+ const g=gid,st=E.clone?E.clone(S):{pts:S.pts.slice(),bar:S.bar.slice(),off:S.off.slice()},d=roll?roll.slice():null;
+ const tok=++sugTok,key=suggestionKey(st,nextTurn,d);sugPositionKey=key;
  callW('sg',{s:st,t:nextTurn,dice:d,b:60000},4000,()=>{try{return d?window.TavlaAI.suggestRoll(st,nextTurn,d,6000):window.TavlaAI.suggest(st,nextTurn,6000)}catch(x){return null}}).then(r=>{
-  if(g!==gid||tok!==sugTok)return;
-  if(!r||typeof r.w!=='number'){if(!d)hideSug();return}
-  sugSafe=true;pendingSuggestion={winner:r.w,points:r.points};
+  if(g!==gid||tok!==sugTok||key!==sugPositionKey||key!==suggestionKey(S,nextTurn,d))return;
+  if(!r||(r.w!==0&&r.w!==1)||(r.points!==1&&r.points!==2)){if(!d)hideSug();return}
+  sugSafe=true;pendingSuggestion={winner:r.w,points:r.points,gid:g};
   $('suggestBtn').textContent=r.points===2?'MARS ÖNERİSİ':'1 PUAN ÖNERİSİ';glowSug();showSug(true)})}
 $('suggestBtn').onclick=()=>{
- const sg=pendingSuggestion;if(!sg)return;
+ const sg=pendingSuggestion;if(!suggestionIsCurrent(sg))return;
  const w=sg.winner,mars=sg.points===2,cpu=mode==='cpu',
   who=cpu?(w===1?'Bilgisayar':'Siz'):(w===0?'Beyaz':'Siyah'),verb=cpu&&w===0?'kazanacaksınız':'kazanacak',pt=mars?'2 puan (mars)':'1 puan';
  modal('<div class="h">'+(mars?'MARS ÖNERİSİ':'1 PUAN ÖNERİSİ')+'</div><p>Oyunu kimin kazanacağı kesinleşmiş oldu. '+who+' bu oyundan <b>'+pt+'</b> '+verb+'. Devam ederseniz sonucun değişmesi mümkün görünmüyor. Oyunu şimdi bitirebilir ya da sonuna kadar devam edebilirsiniz.</p><div class="menu-actions"><button class="go wide" id="acceptSuggestion">OYUNU BİTİR</button><button class="go wide" id="rejectSuggestion">OYUNA DEVAM ET</button></div>',false,'sug-card','Sonuç önerisi')};
@@ -1247,8 +1306,10 @@ cv.addEventListener('pointerdown',e=>{if(phase!=='move'||busy||isCpu())return;
  if(sel!==null&&dests&&dests.has(h)){play(dests.get(h));return}
  if(froms&&froms.has(h)){sel=h;dests=paths(h)}else{sel=null;dests=null}
  kick()});
-function modal(html,cl,cls,lb){closeTeamPopup();setGamePaused(true);canClose=!!cl;const card=$('card');card.className=cls||'';card.setAttribute('aria-label',lb||'Tavla');card.innerHTML=html;$('ov').hidden=false}
-function closeM(){closeTeamPopup();if(menuPreviewActive&&!menuPreviewCommitted){mirrorBoard=menuPreviewStart;teamSelection=menuTeamStart.slice();score();kick()}menuPreviewActive=false;$('ov').hidden=true;canClose=false;setGamePaused(false)}
+let modalReturnFocus=null;
+function modal(html,cl,cls,lb){closeTeamPopup();if($('ov').hidden)modalReturnFocus=document.activeElement;setGamePaused(true);canClose=!!cl;const card=$('card');card.className=cls||'';card.setAttribute('aria-label',lb||'Tavla');card.innerHTML=html;$('ov').hidden=false;
+ const first=card.querySelector('#rejectSuggestion,#go,#nx,#mn,#cl')||card.querySelector('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])');if(first)first.focus();else card.focus()}
+function closeM(){closeTeamPopup();if(menuPreviewActive&&!menuPreviewCommitted){mirrorBoard=menuPreviewStart;teamSelection=menuTeamStart.slice();score();kick()}menuPreviewActive=false;$('ov').hidden=true;canClose=false;setGamePaused(false);const f=modalReturnFocus;modalReturnFocus=null;if(f&&f.isConnected&&f.getClientRects().length&&typeof f.focus==='function')f.focus()}
 const BGM_TRACKS=['../aud/au01.mp3','../aud/au02.mp3','../aud/au03.mp3','../aud/au04.mp3','../aud/au05.mp3','../aud/au06.mp3'];
 const BGM_VOL=0.30;
 let bgmIdx=E.secureRandInt(BGM_TRACKS.length),bgmOn=false,bgmAud=null,bgmSeq=0,bgmTries=0,bgmFailedSeq=-1,bgmSelfPause=false,bgmHiddenPause=false,bgmFresh=false;
@@ -1335,9 +1396,10 @@ function teamOptions(index){const selected=teamSelection[index],label=selected==
 function syncTeamSelects(){
  [0,1].forEach(i=>{const b=$('team'+i);if(b)b.textContent=teamSelection[i]==='std'?'Standart':CLUBS[teamSelection[i]].name});
 }
-function closeTeamPopup(){const pop=$('teamPopup');if(pop)pop.remove();document.querySelectorAll('[data-team-toggle]').forEach(b=>b.setAttribute('aria-expanded','false'))}
+let teamPopupAnchor=null;
+function closeTeamPopup(restoreFocus=false){const anchor=teamPopupAnchor,pop=$('teamPopup');if(pop)pop.remove();teamPopupAnchor=null;document.querySelectorAll('[data-team-toggle]').forEach(b=>b.setAttribute('aria-expanded','false'));if(restoreFocus&&anchor&&anchor.isConnected)anchor.focus()}
 function openTeamPopup(index,anchor){
- closeTeamPopup();
+ closeTeamPopup();teamPopupAnchor=anchor;
  const r=anchor.getBoundingClientRect(),margin=8,gap=5,items=[['std','Standart'],...Object.entries(CLUBS).map(([id,c])=>[id,c.name])];
  const pop=document.createElement('div');pop.id='teamPopup';pop.className='team-popup';pop.setAttribute('role','listbox');
  pop.innerHTML=items.map(([id,name])=>'<button type="button" role="option" data-team-choice="'+index+'" data-team-value="'+id+'" aria-selected="'+(teamSelection[index]===id?'true':'false')+'">'+name+'</button>').join('');
@@ -1349,7 +1411,7 @@ function openTeamPopup(index,anchor){
  if(openUp){pop.style.bottom=(window.innerHeight-r.top+gap)+'px';pop.style.top='auto'}
  else{pop.style.top=(r.bottom+gap)+'px';pop.style.bottom='auto'}
  anchor.setAttribute('aria-expanded','true');
- const active=pop.querySelector('[aria-selected="true"]');if(active)pop.scrollTop=active.offsetTop;
+ const active=pop.querySelector('[aria-selected="true"]')||pop.querySelector('[role="option"]');if(active){pop.scrollTop=active.offsetTop;active.focus()}
 }
 function menu(){
  pm=mode;pl=level;pt=target;pd=cpuMirrorPreference?'right':'left';menuPreviewStart=mirrorBoard;menuTeamStart=teamSelection.slice();menuPreviewActive=true;menuPreviewCommitted=false;
@@ -1381,7 +1443,7 @@ async function startGame(st,notice){killAI();cancelAnimation();const g=++gid;not
  cur=o.starter;statusText=currentStatus();kick();await sleep(1100);if(g!==gid)return;openingNames=false;dd=[];turnStart()}
 $('ov').addEventListener('click',e=>{const b=e.target.closest('button');
  if(b&&b.dataset.teamToggle!==undefined){openTeamPopup(+b.dataset.teamToggle,b);return}
- if(b&&b.dataset.teamChoice!==undefined){const i=+b.dataset.teamChoice;teamSelection[i]=b.dataset.teamValue;closeTeamPopup();syncTeamSelects();score();kick();return}
+ if(b&&b.dataset.teamChoice!==undefined){const i=+b.dataset.teamChoice;teamSelection[i]=b.dataset.teamValue;closeTeamPopup(true);syncTeamSelects();score();kick();return}
  if(!$('teamPopup')||!e.target.closest('#teamPopup'))closeTeamPopup();
  if(!b){if(e.target.id==='ov'&&canClose)closeM();return}
  if(b.dataset.m){pm=b.dataset.m;$('gl').hidden=pm!=='cpu';$('gd').hidden=pm!=='cpu';$('team0').previousElementSibling.textContent=pm==='cpu'?'Siz':'Beyaz oyuncu';$('team1').previousElementSibling.textContent=pm==='cpu'?'Bilgisayar':'Siyah oyuncu';mirrorBoard=pm==='cpu'&&pd==='right';kick();[...$('gm').children].forEach(x=>x.classList.toggle('on',x===b));return}
@@ -1395,15 +1457,36 @@ $('ov').addEventListener('click',e=>{const b=e.target.closest('button');
  else if(b.id==='mn'){menu()}
  else if(b.id==='nx'){closeM();startGame(lw,false)}
  
- else if(b.id==='acceptSuggestion'){const sg=pendingSuggestion;hideSug();closeM();if(sg)end(sg.winner,sg.points)}else if(b.id==='rejectSuggestion'){const sg=pendingSuggestion;if(sg){sugRejected=sg.winner+':'+sg.points;glowSug()}closeM()}else if(b.id==='cl'){closeM()}});
+ else if(b.id==='acceptSuggestion'){const sg=pendingSuggestion,valid=suggestionIsCurrent(sg);hideSug();closeM();if(valid)end(sg.winner,sg.points)}else if(b.id==='rejectSuggestion'){const sg=pendingSuggestion;if(suggestionIsCurrent(sg)){ sugRejected=sg.winner+':'+sg.points;glowSug()}closeM()}else if(b.id==='cl'){closeM()}});
 (function(){let x0=null;const c=$('card');c.addEventListener('touchstart',e=>{x0=e.touches[0].clientX},{passive:true});c.addEventListener('touchend',e=>{if(x0===null||!$('rP'))return;const d=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(d)>40)rPage(rp+(d<0?1:-1))},{passive:true})})();
 const blurAct=()=>{const a=document.activeElement;if(a&&a!==document.body&&a.blur)a.blur()};
 document.addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;
+ const teamPop=$('teamPopup');
+ if(teamPop){
+  if(e.key==='Escape'){e.preventDefault();closeTeamPopup(true);return}
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'||e.key==='Home'||e.key==='End'){
+   const opts=[...teamPop.querySelectorAll('[role="option"]')],at=opts.indexOf(document.activeElement);let next=at;
+   if(e.key==='ArrowDown')next=Math.min(opts.length-1,Math.max(0,at)+1);
+   else if(e.key==='ArrowUp')next=Math.max(0,(at<0?0:at)-1);
+   else if(e.key==='Home')next=0;else next=opts.length-1;
+   if(opts[next]){e.preventDefault();opts[next].focus()}return;
+  }
+  if(e.key==='Tab')closeTeamPopup(true);
+ }
  if(!$('ov').hidden){
   if(e.key==='Escape'){if(canClose){e.preventDefault();closeM()}return}
-  if($('rP')){if(e.key==='ArrowLeft'){e.preventDefault();rPage(rp-1)}else if(e.key==='ArrowRight'){e.preventDefault();rPage(rp+1)}else if(e.key==='Enter'){e.preventDefault();$('cl').click()}}
-  else if(e.key==='Enter'){const b=$('go')||$('nx')||$('mn');if(b&&!b.disabled){e.preventDefault();b.click()}}
-  blurAct();return}
+  if(e.key==='Tab'){
+   const card=$('card'),items=[...card.querySelectorAll('button:not(:disabled),[href],input:not(:disabled),select:not(:disabled),textarea:not(:disabled),[tabindex]:not([tabindex="-1"])')].filter(x=>x.getClientRects().length);
+   if(!items.length){e.preventDefault();card.focus();return}
+   const first=items[0],last=items[items.length-1],active=document.activeElement;
+   if(e.shiftKey&&(active===first||!card.contains(active))){e.preventDefault();last.focus()}
+   else if(!e.shiftKey&&(active===last||!card.contains(active))){e.preventDefault();first.focus()}
+   return;
+  }
+  if(e.key==='Enter'&&!($('card').contains(document.activeElement)&&document.activeElement.tagName==='BUTTON')){
+   const b=$('go')||$('nx')||$('mn')||($('rP')&&$('cl'));if(b&&!b.disabled){e.preventDefault();b.click()}return}
+  if($('rP')){if(e.key==='ArrowLeft'){e.preventDefault();rPage(rp-1)}else if(e.key==='ArrowRight'){e.preventDefault();rPage(rp+1)}}
+  return}
  if((e.key==='f'||e.key==='F')&&fsOK){e.preventDefault();fsToggle();blurAct()}});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button');if(b)setTimeout(()=>{if(b.isConnected&&document.activeElement===b)b.blur()},0)});
 function newGameClick(){menu()}
