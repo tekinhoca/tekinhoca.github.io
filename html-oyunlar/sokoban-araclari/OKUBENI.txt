@@ -1,0 +1,26 @@
+SOKOBAN BÖLÜM ÜRETİM ARAÇLARI (bu sohbette kullanılan çalışan betikler)
+
+Gereksinim: g++ (C++ derleyici) ve Python 3. Dört betik aynı klasörde çalışır.
+
+1) Çözücüyü derleyin:
+     g++ -O2 -o solver solver.cpp
+   solver, standart girdiden bir bölüm (satır satır, # duvar, @ oyuncu, $ kutu, . hedef,
+   * hedefteki kutu, + hedefteki oyuncu) okur ve "OPT <en az itme> <gezilen düğüm>" yazar.
+   En az itmeyi kesin bulur (A* + Macar atama alt sınırı + ölü kare + 2x2 kilitlenme budaması).
+
+2) Bölüm üretin (geri çekme yöntemi, üretilen her bölüm tanım gereği çözülebilir):
+     python3 gen.py <tohum> <saniye> havuz.json
+   Oda üretir, kutuları hedeflere koyar, kutuları rastgele "çeker", sonra çözücüyle ölçer.
+   Çözücüyle ölçülen en az itme ve düğüm sayısını havuza yazar.
+
+3) İsteğe bağlı: bölümleri zorlaştırın (tepe tırmanma):
+     python3 climb.py <tohum> <saniye>      (pool_big.json ve pool2.json dosyalarını okur)
+
+4) Paketleri seçin:
+     python3 pick.py
+   Havuzdan zorluk kademelerine (Orta, Zor, Usta) göre seçer, benzer bölümleri eler ve
+   packs.json yazar. packs.json içeriği oyundaki PACKS dizisine yapıştırılır.
+
+Not: pick.py, eski bölümleri okumak için sokoban.html'in eski sürümünün yolunu ve old_res.json
+dosyasını bekler (yolları kendi klasörünüze göre düzenleyin). Betikler cilalı bir araç değil,
+bu çalışmada kullanılan hâlleridir.

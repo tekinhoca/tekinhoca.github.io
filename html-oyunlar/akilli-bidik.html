@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Akıllı Bıdık</title>
+    <style>
+        :root{
+            --bg-deep:#0e0e0a;--accent-gold:#c8960c;--accent-violet:#FFD97A;
+            --accent-pink:#e8d5a0;--text-dim:rgba(247,242,232,0.45);--text-bright:rgba(247,242,232,0.92);
+            --danger:#eb5757;--success:#50c878;
+        }
+        * {
+            box-sizing: border-box;
+            font-family: Georgia, serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: none;
+            background-color: var(--bg-deep);
+            color: var(--text-bright);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            background: #14120a;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(200,150,12,0.35);
+            box-shadow: 0 0 40px rgba(200,150,12,0.08);
+            width: 92%;
+            max-width: 440px;
+            max-height: 98vh;
+            text-align: center;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .character-box {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 5px auto;
+            flex-shrink: 0;
+        }
+
+        .character-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease, opacity 0.2s ease;
+        }
+
+        h1 { color: var(--accent-gold); margin: 2px 0; font-size: 1.4rem; letter-spacing: .05em; }
+        .description { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 10px; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: #0a0a06;
+            padding: 22px 20px 18px;
+            border-radius: 8px;
+            border: 1px solid rgba(200,150,12,0.5);
+            width: 88%;
+            max-width: 400px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-content h2 { color: var(--accent-gold); margin-top: 4px; font-size: 1.3rem; letter-spacing: .04em; }
+        .modal-content p { color: var(--text-bright); opacity: .85; line-height: 1.5; margin: 6px 0; font-size: 0.9rem; }
+        .modal-logo { display: flex; justify-content: center; padding-top: 4px; }
+
+        .btn {
+            appearance: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            border: 1px solid rgba(200,150,12,0.6);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            margin: 4px 0;
+            width: 100%;
+            font-family: Georgia, serif;
+            letter-spacing: .03em;
+        }
+
+        .btn-primary { background: rgba(200,150,12,0.18); color: var(--accent-gold); }
+        .btn-primary:hover { background: rgba(200,150,12,0.32); }
+
+        .btn-success { background: rgba(80,200,120,0.16); color: var(--success); border-color: rgba(80,200,120,0.5); }
+        .btn-success:hover { background: rgba(80,200,120,0.3); }
+
+        .btn-warning { background: rgba(200,150,12,0.08); color: var(--text-bright); border-color: rgba(200,150,12,0.3); }
+        .btn-warning:hover { background: rgba(200,150,12,0.2); }
+
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .item-card {
+            background: rgba(255,255,255,0.03);
+            border: 1.5px solid rgba(255,255,255,0.12);
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-bright);
+            font-weight: 600;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .item-card:hover {
+            border-color: var(--accent-gold);
+            background: rgba(200,150,12,0.1);
+        }
+
+        .question-box {
+            background: rgba(255,255,255,0.04);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            color: var(--text-bright);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin: 10px 0;
+            letter-spacing: 0.5px;
+            line-height: 1.3;
+        }
+
+        .answer-box {
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .ans-evet { background: rgba(80,200,120,.12); color: var(--success); border: 1.5px solid rgba(80,200,120,.4); }
+        .ans-hayir { background: rgba(235,87,87,.12); color: var(--danger); border: 1.5px solid rgba(235,87,87,.4); }
+
+        .hidden { display: none !important; }
+        .step-title { color: var(--text-dim); font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="welcomeModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="character-box">
+                <img src="../img/mecetru.webp" alt="Akıllı Bıdık" class="character-img">
+            </div>
+            <h2>Merhaba! Ben Akıllı Bıdık</h2>
+            <p>Aklımdan bir nesne tuttum! Sorular sorarak gizli nesneyi bulabilir misiniz?</p>
+            <p><strong>Kurallar:</strong> En fazla <strong>20 soru</strong> hakkınız var. Tahmin hakkınız <strong>10. sorudan itibaren</strong> açılır.</p>
+            <button id="startBtn" class="btn btn-success">Oyunu Başlat</button>
+            <div class="modal-logo">
+                <img src="../img/THlogo3.webp" alt="Tekin Hoca Logo"
+                     style="height:27px;opacity:0.38;filter:brightness(1.3);transition:opacity .3s"
+                     onmouseover="this.style.opacity='0.65'" onmouseout="this.style.opacity='0.38'">
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div>
+            <div class="character-box">
+                <img id="mateceImg" src="../img/mecetru.webp" alt="Akıllı Bıdık" class="character-img">
+            </div>
+
+            <h1>Akıllı Bıdık</h1>
+            <p class="description">İpuçlarını toplayın ve gizli nesneyi bulun.</p>
+            <button id="btnHistory" class="btn" style="width:auto;padding:5px 14px;font-size:0.72rem;margin:0 auto 8px;display:block;background:rgba(255,255,255,0.04);color:var(--text-dim);border-color:rgba(255,255,255,0.15);">📋 Soru Geçmişi</button>
+            <hr style="border: 0; border-top: 1px solid rgba(200,150,12,0.2); margin-bottom: 10px;">
+        </div>
+
+        <div id="historyModal" class="modal-overlay hidden">
+            <div class="modal-content" style="max-height:80vh;">
+                <h2>Soru Geçmişi</h2>
+                <div id="historyList" style="text-align:left;overflow-y:auto;max-height:50vh;padding-right:4px;"></div>
+                <button id="btnCloseHistory" class="btn btn-primary">Oyuna Devam Et</button>
+            </div>
+        </div>
+
+        <div id="screenQuestionSelect" class="hidden">
+            <div class="step-title">
+                Soru <span id="currentQNum">1</span> / 20
+                <br>
+                <strong>Hangi soruyu sormak istersiniz?</strong>
+            </div>
+            <div id="questionCards" class="card-list"></div>
+        </div>
+
+        <div id="screenAnswer" class="hidden">
+            <div class="step-title">Soru <span id="answeredQNum">1</span> / 20</div>
+            
+            <div id="askedQuestionText" class="question-box"></div>
+            <div id="answerDisplay" class="answer-box"></div>
+
+            <div id="actionButtons" style="margin-top: 10px;">
+                <button id="btnMoreQuestion" class="btn btn-primary">BİR SORU DAHA İSTİYORUM</button>
+                <button id="btnGoGuess" class="btn btn-warning hidden">TAHMİN EDECEĞİM</button>
+            </div>
+        </div>
+
+        <div id="screenGuess" class="hidden">
+            <div class="step-title"><strong>Sizce aklımdaki nesne hangisi?</strong></div>
+            <p style="color: rgba(247,242,232,0.45); font-size: 0.8rem; margin: 2px 0 8px 0;">En çok şüphelendiğiniz nesneye tıklayın:</p>
+            <div id="guessCards" class="card-list"></div>
+        </div>
+
+        <div id="screenResult" class="hidden">
+            <div id="resultBox" class="answer-box"></div>
+            <button id="btnRestart" class="btn btn-primary">Yeniden Başla</button>
+        </div>
+
+    </div>
+
+    <script>
+        const MATECE_IMG = {
+            MUTLU: "../img/mecetru.webp",
+            DUSUNUYOR: "../img/meceunk.webp",
+            AHA: "../img/meceaha.webp",
+            SASKIN: "../img/mecefal.webp"
+        };
+
+        // 46 NET, TEK YARGILI SORU HAVUZU (YALNIZCA EVET / HAYIR)
+        const sorular = [
+            { id: "s01", metin: "Canlı bir varlık mıdır?", tema: "kimlik", asama: "erken" },
+            { id: "s02", metin: "Bitki midir?", tema: "kimlik", asama: "orta" },
+            { id: "s03", metin: "Hayvan mıdır?", tema: "kimlik", asama: "orta" },
+            { id: "s04", metin: "İnsan yapımı mıdır?", tema: "kimlik", asama: "erken" },
+            { id: "s05", metin: "Doğal ortamda ham madde olarak bulunur mu?", tema: "kimlik", asama: "erken" },
+
+            { id: "s06", metin: "Tek elle tutulabilir mi?", tema: "boyut", asama: "erken" },
+            { id: "s07", metin: "Ağırlığı 1 kilogramdan fazla mıdır?", tema: "boyut", asama: "erken" },
+            { id: "s08", metin: "Boyu bir insan boyundan büyük müdür?", tema: "boyut", asama: "orta" },
+            { id: "s09", metin: "Zeminde duran büyük bir yapıda mıdır?", tema: "boyut", asama: "orta" },
+            { id: "s10", metin: "Taşınması için tekerlek gerekir mi?", tema: "boyut", asama: "gec" },
+
+            { id: "s11", metin: "Mutfakta bulunur mu?", tema: "mekan", asama: "erken" },
+            { id: "s12", metin: "Evin oturma odasında veya salonunda bulunur mu?", tema: "mekan", asama: "erken" },
+            { id: "s13", metin: "Açık havada bulunması daha olağan mıdır?", tema: "mekan", asama: "erken" },
+            { id: "s14", metin: "Okul veya ofis ortamında kullanılır mı?", tema: "mekan", asama: "orta" },
+
+            { id: "s15", metin: "Baskın malzemesi metal midir?", tema: "malzeme", asama: "orta" },
+            { id: "s16", metin: "Baskın malzemesi plastik midir?", tema: "malzeme", asama: "orta" },
+            { id: "s17", metin: "Baskın malzemesi ahşap mıdır?", tema: "malzeme", asama: "orta" },
+            { id: "s18", metin: "Baskın malzemesi cam mıdır?", tema: "malzeme", asama: "orta" },
+            { id: "s19", metin: "Baskın malzemesi kumaş veya tekstil midir?", tema: "malzeme", asama: "orta" },
+            { id: "s20", metin: "Baskın malzemesi kağıt veya karton mudur?", tema: "malzeme", asama: "gec" },
+
+            { id: "s21", metin: "Dış yüzeyi sert midir?", tema: "yapi", asama: "erken" },
+            { id: "s22", metin: "Dış yüzeyi yumuşak veya esnek midir?", tema: "yapi", asama: "erken" },
+            { id: "s23", metin: "Kırılabilir hassas bir yapısı var mıdır?", tema: "yapi", asama: "orta" },
+            { id: "s24", metin: "İçine bir şey konulabilir mi?", tema: "yapi", asama: "orta" },
+            { id: "s25", metin: "Şeffaf veya yarı şeffaf bir kısmı var mıdır?", tema: "yapi", asama: "gec" },
+            { id: "s26", metin: "Ekranı bulunur mu?", tema: "yapi", asama: "orta" },
+            { id: "s27", metin: "Gösterge ışığı bulunur mu?", tema: "yapi", asama: "gec" },
+            { id: "s28", metin: "Tuş veya düğmesi bulunur mu?", tema: "yapi", asama: "orta" },
+
+            { id: "s29", metin: "Elektrik veya pille mi çalışır?", tema: "enerji", asama: "erken" },
+            { id: "s30", metin: "Kendi gücüyle hareket edebilir mi?", tema: "enerji", asama: "erken" },
+            { id: "s31", metin: "Uçabilir mi?", tema: "enerji", asama: "gec" },
+            { id: "s32", metin: "Suda yaşar mı?", tema: "enerji", asama: "gec" },
+            { id: "s33", metin: "Tekerleği var mıdır?", tema: "enerji", asama: "gec" },
+            { id: "s34", metin: "Açılıp kapanan bir kapağı var mıdır?", tema: "enerji", asama: "orta" },
+
+            { id: "s35", metin: "Kullanım sırasında ses çıkarır mı?", tema: "islev", asama: "orta" },
+            { id: "s36", metin: "Yenilebilir bir gıda mıdır?", tema: "islev", asama: "gec" },
+            { id: "s37", metin: "İçinde sıvı barındırır mı?", tema: "islev", asama: "orta" },
+            { id: "s38", metin: "Oturmak için mi kullanılır?", tema: "islev", asama: "gec" },
+            { id: "s39", metin: "Ulaşım veya taşıma amacıyla mı kullanılır?", tema: "islev", asama: "gec" },
+            { id: "s40", metin: "Giyilebilir bir eşya mıdır?", tema: "islev", asama: "gec" },
+            { id: "s41", metin: "Kesici veya delici bir özelliği var mıdır?", tema: "islev", asama: "gec" },
+            { id: "s42", metin: "Temizlik amacıyla mı kullanılır?", tema: "islev", asama: "gec" },
+            { id: "s43", metin: "Müzik üretmek için mi kullanılır?", tema: "islev", asama: "gec" },
+            { id: "s44", metin: "Zamanı göstermeye yarar mı?", tema: "islev", asama: "gec" },
+            { id: "s45", metin: "Spor veya fiziksel aktivitede kullanılır mı?", tema: "islev", asama: "gec" },
+            { id: "s46", metin: "Tamirat veya sabitleme işinde mi kullanılır?", tema: "islev", asama: "gec" }
+        ];
+
+        // 52 NESNELİK MATRİS (46 SORULUK İKİLİ VEKTÖRLER: '1' = EVET, '0' = HAYIR)
+        const hamNesneVerisi = [
+            ["Aslan", "1010101010001000000010000000010000100000100000"],
+            ["Kelebek", "1010110000001000000001100000011000000000000000"],
+            ["Yunus", "1010101000001000000001000000010100100000000000"],
+            ["Kartal", "1010101000001000000010000000011000100000100000"],
+            ["Karınca", "1010110000001000000010000000010000000000000000"],
+            ["Penguen", "1010101000001000000010000000010100100000000000"],
+            ["Kedi", "1010101000010000000001000000010000100000000000"],
+            ["Köpek", "1010101000011000000001000000010000100000000010"],
+            ["Balık", "1010110000001000000001000000010100000000000000"],
+            ["Baykuş", "1010110000001000000010000000011000100000100000"],
+            ["Meşe Ağacı", "1100101110001000000010000000000000000000000000"],
+            ["Gül", "1100110000011000000001100000000000000000000000"],
+            ["Kaktüs", "1100110000001000000010100000000000000000000000"],
+            ["Ayçiçeği", "1100110000001000000001100000000000000000000000"],
+            ["Çim", "1100110000001000000001000000000000000000000010"],
+            ["Muz", "0001110000100000000001000000000000010000000000"],
+            ["Çilek", "0001110000100000000001100000000000010000000000"],
+            ["Kültür Mantarı", "1001110000100000000001100000000000010000000000"],
+            ["Elma", "0001110000100000000010000000000000010000000000"],
+            ["Peynir", "0001010000100000000011100000000000010000000000"],
+            ["Buzdolabı", "0001001111100010000010010011100001100000000000"],
+            ["Tahta Kaşık", "0001110000100000100010000000000000000000000001"],
+            ["Sandalye", "0001001010110100100010000000000000000100000000"],
+            ["Plastik Su Şişesi", "0001010000100101000001011000000001001000000010"],
+            ["Mutfak Bıçağı", "0001010000100010000010000000000000000000100000"],
+            ["Çay Bardağı", "0001010000110000010010111000000000001000000000"],
+            ["Ayna", "0001010000010000010010101000000000000000000000"],
+            ["Tencere", "0001001000100010000010010000000001001000000000"],
+            ["Mum", "0001110000010000000010100000000000000000000000"],
+            ["Akıllı Telefon", "0001010000010110000010100111100000100000000000"],
+            ["Dizüstü Bilgisayar", "0001001000010110000010100111100001100000000000"],
+            ["Pilli Duvar Saati", "0001010000010001000010100000100000100000000100"],
+            ["Akıllı Saat", "0001010000010110000001000111100000100001000110"],
+            ["Televizyon", "0001001000010001000010100111100000100000000000"],
+            ["Kablosuz Kulaklık", "0001010000010101000001000011100000100000001010"],
+            ["Otomobil", "0001001110001010000010011111100011101110000000"],
+            ["Bisiklet", "0001001000001010000010000000000010000110000010"],
+            ["Çadır", "0001001000001000001001010000000001000000000000"],
+            ["Gitar", "0001111000010000100010100000000000100000001000"],
+            ["Şemsiye", "0001010000001000001001010001000001001000000000"],
+            ["Manuel Yer Süpürgesi", "0001011000010101000010000000000000100000010000"],
+            ["Çekiç", "0001011000000110000010000000000000000000000001"],
+            ["Tornavida", "0001010000000110000010000000000000000000000001"],
+            ["Cetvel", "0001010000000101000010000001000000000000000000"],
+            ["Pusula", "0001010000001110000010100000000000000000000000"],
+            ["Bere", "0001010000000000001001000000000000000001000000"],
+            ["Bot", "0001010000000000001010010000000000000001000010"],
+            ["Sırt Çantası", "0001010000001100001001010000000001001011000000"],
+            ["Kapı Anahtarı", "0001010000000010000010000000000000100000000000"],
+            ["Kauçuk Balon", "0001010000010001000001111000000000000000000000"],
+            ["Temizlik Fırçası", "0001010000000101000001000000000000001000010000"],
+            ["Makas", "0001010000000110000010000000000000000000100000"]
+        ];
+
+        const nesneler = hamNesneVerisi.map(([isim, bitler]) => {
+            const ozellikler = {};
+            sorular.forEach((s, idx) => {
+                ozellikler[s.id] = bitler[idx] === "1";
+            });
+            return { isim, ozellikler };
+        });
+
+        let secilenNesne = null;
+        let mevcutSoruSayisi = 1;
+        let sorulanSorularVeCevaplar = [];
+        let sonEvetTurundanBeriGecenTur = 0;
+
+        const mateceImg = document.getElementById("mateceImg");
+        const welcomeModal = document.getElementById("welcomeModal");
+        const startBtn = document.getElementById("startBtn");
+        
+        const screenQuestionSelect = document.getElementById("screenQuestionSelect");
+        const screenAnswer = document.getElementById("screenAnswer");
+        const screenGuess = document.getElementById("screenGuess");
+        const screenResult = document.getElementById("screenResult");
+
+        const currentQNum = document.getElementById("currentQNum");
+        const answeredQNum = document.getElementById("answeredQNum");
+        const questionCards = document.getElementById("questionCards");
+        const askedQuestionText = document.getElementById("askedQuestionText");
+        const answerDisplay = document.getElementById("answerDisplay");
+
+        const btnMoreQuestion = document.getElementById("btnMoreQuestion");
+        const btnGoGuess = document.getElementById("btnGoGuess");
+        const guessCards = document.getElementById("guessCards");
+        const resultBox = document.getElementById("resultBox");
+        const btnRestart = document.getElementById("btnRestart");
+
+        const btnHistory = document.getElementById("btnHistory");
+        const historyModal = document.getElementById("historyModal");
+        const historyList = document.getElementById("historyList");
+        const btnCloseHistory = document.getElementById("btnCloseHistory");
+
+        function gecmisiRenderEt() {
+            historyList.innerHTML = "";
+            if (sorulanSorularVeCevaplar.length === 0) {
+                historyList.innerHTML = '<p style="color:var(--text-dim);font-size:0.85rem;">Henüz bir soru sormadınız.</p>';
+                return;
+            }
+            sorulanSorularVeCevaplar.forEach((item, index) => {
+                const soru = sorular.find(s => s.id === item.qId);
+                const cevapSinif = item.cevap === true ? "ans-evet" : "ans-hayir";
+                const cevapMetni = item.cevap === true ? "EVET" : "HAYIR";
+                const satir = document.createElement("div");
+                satir.style.cssText = "margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);";
+                satir.innerHTML = `<div style="font-size:0.8rem;color:var(--text-bright);margin-bottom:4px;">${index + 1}. ${soru ? soru.metin : "?"}</div>
+                    <span class="${cevapSinif}" style="display:inline-block;padding:2px 10px;border-radius:6px;font-size:0.75rem;font-weight:bold;">${cevapMetni}</span>`;
+                historyList.appendChild(satir);
+            });
+        }
+
+        btnHistory.addEventListener("click", () => {
+            gecmisiRenderEt();
+            historyModal.classList.remove("hidden");
+        });
+        btnCloseHistory.addEventListener("click", () => {
+            historyModal.classList.add("hidden");
+        });
+
+        function mateceGorseliGuncelle(gorselYolu) {
+            mateceImg.style.opacity = 0;
+            setTimeout(() => {
+                mateceImg.src = gorselYolu;
+                mateceImg.style.opacity = 1;
+            }, 150);
+        }
+
+        function oyunuBaslat() {
+            const randomIndex = Math.floor(Math.random() * nesneler.length);
+            secilenNesne = nesneler[randomIndex];
+
+            mevcutSoruSayisi = 1;
+            sorulanSorularVeCevaplar = [];
+            sonEvetTurundanBeriGecenTur = 0;
+            historyList.innerHTML = "";
+            historyModal.classList.add("hidden");
+
+            welcomeModal.classList.add("hidden");
+            tumEkranlariKapat();
+            soruSecimEkraniniHazirla();
+        }
+
+        function tumEkranlariKapat() {
+            screenQuestionSelect.classList.add("hidden");
+            screenAnswer.classList.add("hidden");
+            screenGuess.classList.add("hidden");
+            screenResult.classList.add("hidden");
+        }
+
+        function kalanAdaylariHesapla(ekSorgular = sorulanSorularVeCevaplar) {
+            return nesneler.filter(n =>
+                ekSorgular.every(item => n.ozellikler[item.qId] === item.cevap)
+            );
+        }
+
+        function soruBilgiPuani(soru, adaylar, turNo) {
+            let e = 0, h = 0;
+            adaylar.forEach(n => {
+                if (n.ozellikler[soru.id] === true) e++; else h++;
+            });
+
+            const maxGrup = Math.max(e, h);
+            let puan = adaylar.length - maxGrup;
+
+            // Simule edilen cevap sonrasi kalacak aday sayisi
+            const gizliCevap = secilenNesne.ozellikler[soru.id];
+            const sonrakiAdaySayisi = gizliCevap ? e : h;
+
+            // 10. turdan once adayi tekillestirecek (1'e indirecek) sorulari engelle / agir cezalandir
+            if (turNo < 10 && sonrakiAdaySayisi <= 1) {
+                puan -= 1000;
+            } else if (turNo < 8 && sonrakiAdaySayisi <= 2) {
+                puan -= 250;
+            }
+
+            // Asama uyumu
+            if (turNo <= 4) {
+                if (soru.asama === "erken") puan += 3;
+                else if (soru.asama === "gec") puan -= 6;
+            } else if (turNo <= 9) {
+                if (soru.asama === "erken" || soru.asama === "orta") puan += 2;
+                else puan -= 3;
+            } else {
+                // 10. tur ve sonrasi: kalan adaylari ayiran ince sorulara oncelik ver
+                if (adaylar.length > 1 && e > 0 && h > 0) {
+                    puan += 4;
+                }
+                if (soru.asama === "gec") puan += 2;
+            }
+
+            // Son 2 turda sorulan temalari hafifce cezalandirarak cesitlilik sagla
+            const sonIki = sorulanSorularVeCevaplar.slice(-2);
+            sonIki.forEach((item, idx) => {
+                const gecmisSoru = sorular.find(s => s.id === item.qId);
+                if (gecmisSoru && gecmisSoru.tema === soru.tema) {
+                    puan -= (idx === sonIki.length - 1 ? 1.5 : 0.8);
+                }
+            });
+
+            return puan;
+        }
+
+        function soruSecimEkraniniHazirla() {
+            tumEkranlariKapat();
+            screenQuestionSelect.classList.remove("hidden");
+            currentQNum.textContent = mevcutSoruSayisi;
+            mateceGorseliGuncelle(MATECE_IMG.MUTLU);
+
+            const sorulanIds = new Set(sorulanSorularVeCevaplar.map(s => s.qId));
+            let kalanSorular = sorular.filter(q => !sorulanIds.has(q.id));
+
+            const adaylar = kalanAdaylariHesapla();
+
+            // Ilk 4 turda yalnizca genel/erken sorular havuzundan secim yap
+            if (mevcutSoruSayisi <= 4) {
+                const erkenHavuz = kalanSorular.filter(q => q.asama === "erken");
+                if (erkenHavuz.length >= 3) kalanSorular = erkenHavuz;
+            } else if (mevcutSoruSayisi <= 9) {
+                const erkenOrtaHavuz = kalanSorular.filter(q => q.asama !== "gec");
+                if (erkenOrtaHavuz.length >= 3) kalanSorular = erkenOrtaHavuz;
+            }
+
+            const skorlu = kalanSorular
+                .map(q => ({ soru: q, puan: soruBilgiPuani(q, adaylar, mevcutSoruSayisi) }))
+                .sort((a, b) => b.puan - a.puan);
+
+            // Tekrar oynanabilirlik icin en yuksek puanli adaylar arasindan secim yap
+            const guvenliSkorlu = skorlu.filter(s => s.puan > -500);
+            const havuzKaynak = guvenliSkorlu.length >= 3 ? guvenliSkorlu : skorlu;
+            const enIyiHavuz = havuzKaynak.slice(0, Math.min(6, havuzKaynak.length)).map(s => s.soru);
+
+            let secilen3Soru = [];
+            while (secilen3Soru.length < 3 && enIyiHavuz.length > secilen3Soru.length) {
+                const aday = enIyiHavuz[Math.floor(Math.random() * enIyiHavuz.length)];
+                if (!secilen3Soru.includes(aday)) secilen3Soru.push(aday);
+            }
+            while (secilen3Soru.length < 3 && kalanSorular.length > secilen3Soru.length) {
+                const aday = kalanSorular[Math.floor(Math.random() * kalanSorular.length)];
+                if (!secilen3Soru.includes(aday)) secilen3Soru.push(aday);
+            }
+
+            // EVET cevabi dengesi: ardisik 3 tur boyunca hic EVET secenegi cikmadiysa bir EVET ekle
+            const kalanTurSayisi = 20 - mevcutSoruSayisi + 1;
+            const evetKalanSayisi = havuzKaynak.filter(s => secilenNesne.ozellikler[s.soru.id] === true).length;
+            const kitlikDurumu = evetKalanSayisi > 0 && evetKalanSayisi <= kalanTurSayisi;
+
+            const evetVarMi = secilen3Soru.some(q => secilenNesne.ozellikler[q.id] === true);
+            const evetGerekli = !evetVarMi && (kitlikDurumu || sonEvetTurundanBeriGecenTur >= 3);
+
+            if (evetGerekli) {
+                const evetAdaylari = havuzKaynak.filter(
+                    s => secilenNesne.ozellikler[s.soru.id] === true && !secilen3Soru.includes(s.soru)
+                );
+                if (evetAdaylari.length > 0) {
+                    const enIyiEvet = evetAdaylari[0].soru;
+                    let enDusukIndex = 0;
+                    let enDusukPuan = Infinity;
+                    secilen3Soru.forEach((q, i) => {
+                        const kayit = skorlu.find(s => s.soru === q);
+                        const p = kayit ? kayit.puan : -Infinity;
+                        if (p < enDusukPuan) { enDusukPuan = p; enDusukIndex = i; }
+                    });
+                    secilen3Soru[enDusukIndex] = enIyiEvet;
+                }
+            }
+
+            const sonHaliEvetIcerir = secilen3Soru.some(q => secilenNesne.ozellikler[q.id] === true);
+            sonEvetTurundanBeriGecenTur = sonHaliEvetIcerir ? 0 : sonEvetTurundanBeriGecenTur + 1;
+
+            questionCards.innerHTML = "";
+            secilen3Soru.forEach(q => {
+                const card = document.createElement("div");
+                card.className = "item-card";
+                card.textContent = q.metin;
+                card.addEventListener("click", () => soruSecildi(q));
+                questionCards.appendChild(card);
+            });
+        }
+
+        function soruSecildi(soru) {
+            const cevap = secilenNesne.ozellikler[soru.id];
+            sorulanSorularVeCevaplar.push({ qId: soru.id, cevap: cevap });
+
+            tumEkranlariKapat();
+            screenAnswer.classList.remove("hidden");
+            mateceGorseliGuncelle(MATECE_IMG.DUSUNUYOR);
+
+            answeredQNum.textContent = mevcutSoruSayisi;
+            askedQuestionText.textContent = soru.metin;
+
+            if (cevap === true) {
+                answerDisplay.textContent = "Cevap: EVET";
+                answerDisplay.className = "answer-box ans-evet";
+            } else {
+                answerDisplay.textContent = "Cevap: HAYIR";
+                answerDisplay.className = "answer-box ans-hayir";
+            }
+
+            // Tahmin hakki yalnizca 10. sorudan itibaren acilir
+            if (mevcutSoruSayisi >= 10) {
+                btnGoGuess.classList.remove("hidden");
+            } else {
+                btnGoGuess.classList.add("hidden");
+            }
+
+            if (mevcutSoruSayisi >= 20) {
+                btnMoreQuestion.classList.add("hidden");
+            } else {
+                btnMoreQuestion.classList.remove("hidden");
+            }
+        }
+
+        function tahminEkraniniHazirla() {
+            tumEkranlariKapat();
+            screenGuess.classList.remove("hidden");
+            mateceGorseliGuncelle(MATECE_IMG.AHA);
+
+            const digerNesneler = nesneler.filter(n => n.isim !== secilenNesne.isim);
+            const tutarliAdaylar = kalanAdaylariHesapla().filter(n => n.isim !== secilenNesne.isim);
+
+            let celdiriciler = [];
+            if (tutarliAdaylar.length >= 4) {
+                const karisik = [...tutarliAdaylar].sort(() => Math.random() - 0.5);
+                celdiriciler = karisik.slice(0, 4);
+            } else {
+                // Once tam tutarli kalan adaylari ekle, eksikleri en cok benzeyenlerden tamamla
+                celdiriciler = [...tutarliAdaylar];
+                const tutarliIsimler = new Set(celdiriciler.map(n => n.isim));
+
+                const skorluNesneler = digerNesneler
+                    .filter(n => !tutarliIsimler.has(n.isim))
+                    .map(nesne => {
+                        let benzerlikSkoru = 0;
+                        sorulanSorularVeCevaplar.forEach(item => {
+                            if (nesne.ozellikler[item.qId] === item.cevap) {
+                                benzerlikSkoru += 1;
+                            }
+                        });
+                        return { nesne, skor: benzerlikSkoru };
+                    })
+                    .sort((a, b) => b.skor - a.skor);
+
+                while (celdiriciler.length < 4 && skorluNesneler.length > 0) {
+                    celdiriciler.push(skorluNesneler.shift().nesne);
+                }
+            }
+
+            const secenekler = [secilenNesne, ...celdiriciler];
+            secenekler.sort(() => Math.random() - 0.5);
+
+            guessCards.innerHTML = "";
+            secenekler.forEach(nesne => {
+                const card = document.createElement("div");
+                card.className = "item-card";
+                card.textContent = nesne.isim;
+                card.addEventListener("click", () => tahminYapildi(nesne.isim));
+                guessCards.appendChild(card);
+            });
+        }
+
+        function tahminYapildi(tahminEdilenIsim) {
+            tumEkranlariKapat();
+            screenResult.classList.remove("hidden");
+
+            if (tahminEdilenIsim === secilenNesne.isim) {
+                mateceGorseliGuncelle(MATECE_IMG.MUTLU);
+                resultBox.textContent = `HARİKA! ${mevcutSoruSayisi}. SORUDA DOĞRU TAHMİN ETTİNİZ: ${secilenNesne.isim.toUpperCase()}`;
+                resultBox.className = "answer-box ans-evet";
+            } else {
+                mateceGorseliGuncelle(MATECE_IMG.SASKIN);
+                resultBox.textContent = `MAALESEF YANLIŞ! AKLIMDAKİ NESNE: ${secilenNesne.isim.toUpperCase()}`;
+                resultBox.className = "answer-box ans-hayir";
+            }
+        }
+
+        startBtn.addEventListener("click", oyunuBaslat);
+        btnMoreQuestion.addEventListener("click", () => {
+            mevcutSoruSayisi++;
+            soruSecimEkraniniHazirla();
+        });
+        btnGoGuess.addEventListener("click", tahminEkraniniHazirla);
+        btnRestart.addEventListener("click", oyunuBaslat);
+    </script>
+
+    <div style="position:fixed;bottom:10px;left:0;right:0;text-align:center;pointer-events:none;z-index:999">
+        <img src="../img/THlogo3.webp" alt="Tekin Hoca Logo"
+             style="height:32px;opacity:0.35;filter:brightness(1.3);transition:opacity .3s;pointer-events:auto"
+             onmouseover="this.style.opacity='0.7'" onmouseout="this.style.opacity='0.35'">
+    </div>
+</body>
+</html>

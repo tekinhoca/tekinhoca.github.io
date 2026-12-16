@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Nesne Tahmin Oyunu</title>
+    <style>
+        :root{
+            --bg-deep:#0e0e0a;--accent-gold:#c8960c;--accent-violet:#FFD97A;
+            --accent-pink:#e8d5a0;--text-dim:rgba(247,242,232,0.45);--text-bright:rgba(247,242,232,0.92);
+            --danger:#eb5757;--success:#50c878;
+        }
+        * {
+            box-sizing: border-box;
+            font-family: Georgia, serif;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+            touch-action: none;
+            background-color: var(--bg-deep);
+            color: var(--text-bright);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            background: #14120a;
+            padding: 20px;
+            border-radius: 16px;
+            border: 1px solid rgba(200,150,12,0.35);
+            box-shadow: 0 0 40px rgba(200,150,12,0.08);
+            width: 92%;
+            max-width: 440px;
+            max-height: 98vh;
+            text-align: center;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .character-box {
+            width: 110px;
+            height: 110px;
+            margin: 0 auto 5px auto;
+            flex-shrink: 0;
+        }
+
+        .character-img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            transition: transform 0.3s ease, opacity 0.2s ease;
+        }
+
+        h1 { color: var(--accent-gold); margin: 2px 0; font-size: 1.4rem; letter-spacing: .05em; }
+        .description { color: var(--text-dim); font-size: 0.85rem; margin-bottom: 10px; }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            padding: 16px;
+        }
+
+        .modal-content {
+            background: #0a0a06;
+            padding: 22px 20px 18px;
+            border-radius: 8px;
+            border: 1px solid rgba(200,150,12,0.5);
+            width: 88%;
+            max-width: 400px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .modal-content h2 { color: var(--accent-gold); margin-top: 4px; font-size: 1.3rem; letter-spacing: .04em; }
+        .modal-content p { color: var(--text-bright); opacity: .85; line-height: 1.5; margin: 6px 0; font-size: 0.9rem; }
+        .modal-logo { display: flex; justify-content: center; padding-top: 4px; }
+
+        .btn {
+            appearance: none;
+            padding: 10px 15px;
+            border-radius: 4px;
+            border: 1px solid rgba(200,150,12,0.6);
+            font-size: 0.95rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease;
+            margin: 4px 0;
+            width: 100%;
+            font-family: Georgia, serif;
+            letter-spacing: .03em;
+        }
+
+        .btn-primary { background: rgba(200,150,12,0.18); color: var(--accent-gold); }
+        .btn-primary:hover { background: rgba(200,150,12,0.32); }
+
+        .btn-success { background: rgba(80,200,120,0.16); color: var(--success); border-color: rgba(80,200,120,0.5); }
+        .btn-success:hover { background: rgba(80,200,120,0.3); }
+
+        .btn-warning { background: rgba(200,150,12,0.08); color: var(--text-bright); border-color: rgba(200,150,12,0.3); }
+        .btn-warning:hover { background: rgba(200,150,12,0.2); }
+
+        .card-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin: 10px 0;
+        }
+
+        .item-card {
+            background: rgba(255,255,255,0.03);
+            border: 1.5px solid rgba(255,255,255,0.12);
+            padding: 10px 12px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            color: var(--text-bright);
+            font-weight: 600;
+            transition: all 0.2s ease;
+            text-align: center;
+        }
+
+        .item-card:hover {
+            border-color: var(--accent-gold);
+            background: rgba(200,150,12,0.1);
+        }
+
+        .question-box {
+            background: rgba(255,255,255,0.04);
+            border: 1.5px solid rgba(255,255,255,0.15);
+            color: var(--text-bright);
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            margin: 10px 0;
+            letter-spacing: 0.5px;
+            line-height: 1.3;
+        }
+
+        .answer-box {
+            margin: 8px 0;
+            padding: 12px;
+            border-radius: 10px;
+            font-size: 1.05rem;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+
+        .ans-evet { background: rgba(80,200,120,.12); color: var(--success); border: 1.5px solid rgba(80,200,120,.4); }
+        .ans-hayir { background: rgba(235,87,87,.12); color: var(--danger); border: 1.5px solid rgba(235,87,87,.4); }
+        .ans-belki { background: rgba(200,150,12,.12); color: var(--accent-gold); border: 1.5px solid rgba(200,150,12,.4); }
+
+        .hidden { display: none !important; }
+        .step-title { color: var(--text-dim); font-size: 0.9rem; font-weight: 600; margin-bottom: 5px; }
+    </style>
+</head>
+<body>
+
+    <div id="welcomeModal" class="modal-overlay">
+        <div class="modal-content">
+            <div class="character-box">
+                <img src="../img/mecetru.webp" alt="Matece" class="character-img">
+            </div>
+            <h2>Merhaba! Ben Matece</h2>
+            <p>Aklımdan bir nesne tuttum! Sorular sorarak gizli nesneyi bulabilir misiniz?</p>
+            <p><strong>Kural:</strong> En fazla <strong>20 soru</strong> sorabilirsiniz. İlk <strong>9 soruda</strong> tahmin hakkınız yoktur. <strong>10. sorudan itibaren</strong> istediğiniz zaman tahmin yapabilirsiniz. 20. sorudan sonra tahmin etmeniz gerekir.</p>
+            <button id="startBtn" class="btn btn-success">Oyunu Başlat</button>
+            <div class="modal-logo">
+                <img src="../img/THlogo3.webp" alt="Tekin Hoca Logo"
+                     style="height:27px;opacity:0.38;filter:brightness(1.3);transition:opacity .3s"
+                     onmouseover="this.style.opacity='0.65'" onmouseout="this.style.opacity='0.38'">
+            </div>
+        </div>
+    </div>
+
+    <div class="game-container">
+        <div>
+            <div class="character-box">
+                <img id="mateceImg" src="../img/mecetru.webp" alt="Matece" class="character-img">
+            </div>
+
+            <h1>Nesne Tahmin Oyunu</h1>
+            <p class="description">İpuçlarını toplayın ve gizli nesneyi bulun.</p>
+            <button id="btnHistory" class="btn" style="width:auto;padding:5px 14px;font-size:0.72rem;margin:0 auto 8px;display:block;background:rgba(255,255,255,0.04);color:var(--text-dim);border-color:rgba(255,255,255,0.15);">📋 Soru Geçmişi</button>
+            <hr style="border: 0; border-top: 1px solid rgba(200,150,12,0.2); margin-bottom: 10px;">
+        </div>
+
+        <div id="historyModal" class="modal-overlay hidden">
+            <div class="modal-content" style="max-height:80vh;">
+                <h2>Soru Geçmişi</h2>
+                <div id="historyList" style="text-align:left;overflow-y:auto;max-height:50vh;padding-right:4px;"></div>
+                <button id="btnCloseHistory" class="btn btn-primary">Oyuna Devam Et</button>
+            </div>
+        </div>
+
+        <div id="screenQuestionSelect" class="hidden">
+            <div class="step-title">
+                Soru <span id="currentQNum">1</span> / 20 
+                <br>
+                <strong>Hangi soruyu sormak istersiniz?</strong>
+                <br>
+                <span id="kalanAdaySayaci" style="color:var(--accent-gold);font-size:0.78rem;"></span>
+            </div>
+            <div id="questionCards" class="card-list"></div>
+        </div>
+
+        <div id="screenAnswer" class="hidden">
+            <div class="step-title">Soru <span id="answeredQNum">1</span> / 20</div>
+            
+            <div id="askedQuestionText" class="question-box"></div>
+            <div id="answerDisplay" class="answer-box"></div>
+
+            <div id="actionButtons" style="margin-top: 10px;">
+                <button id="btnMoreQuestion" class="btn btn-primary">BİR SORU DAHA İSTİYORUM</button>
+                <button id="btnGoGuess" class="btn btn-warning hidden">TAHMİN EDECEĞİM</button>
+            </div>
+        </div>
+
+        <div id="screenGuess" class="hidden">
+            <div class="step-title"><strong>Sizce aklımdaki nesne hangisi?</strong></div>
+            <p style="color: rgba(247,242,232,0.45); font-size: 0.8rem; margin: 2px 0 8px 0;">En çok şüphelendiğiniz nesneye tıklayın:</p>
+            <div id="guessCards" class="card-list"></div>
+        </div>
+
+        <div id="screenResult" class="hidden">
+            <div id="resultBox" class="answer-box"></div>
+            <button id="btnRestart" class="btn btn-primary">Yeniden Başla</button>
+        </div>
+
+    </div>
+
+    <script>
+        const MATECE_IMG = {
+            MUTLU: "../img/mecetru.webp",
+            DUSUNUYOR: "../img/meceunk.webp",
+            AHA: "../img/meceaha.webp",
+            SASKIN: "../img/mecefal.webp"
+        };
+
+        const sorular = [{"id":"canli","metin":"Canlı bir varlık mıdır?","asama":"E"},{"id":"hayvan","metin":"Hayvan mıdır?","asama":"M"},{"id":"bitki","metin":"Bitki midir?","asama":"M"},{"id":"yapay","metin":"İnsan yapımı bir nesne midir?","asama":"E"},{"id":"dogal","metin":"Doğada kendiliğinden bulunur mu?","asama":"M"},{"id":"yenir","metin":"Yenilebilir veya içilebilir mi?","asama":"E"},{"id":"elde","metin":"Tek elle rahatça tutulabilir mi?","asama":"E"},{"id":"cep","metin":"Bir cebin içine sığar mı?","asama":"M"},{"id":"kg1","metin":"1 kilogramdan ağırdır mı?","asama":"E"},{"id":"kg20","metin":"20 kilogramdan ağırdır mı?","asama":"M"},{"id":"uzun","metin":"Boyu yetişkin bir insandan uzundur mı?","asama":"M"},{"id":"mutfak","metin":"Mutfakta bulunur mu?","asama":"E"},{"id":"salon","metin":"Oturma odasında veya salonda bulunur mu?","asama":"E"},{"id":"banyo","metin":"Banyoda kullanılır mı?","asama":"M"},{"id":"dis","metin":"Açık havada bulunması daha olağan mıdır?","asama":"E"},{"id":"okul","metin":"Okulda veya ofiste kullanılır mı?","asama":"M"},{"id":"metal","metin":"Metal parçası var mıdır?","asama":"M"},{"id":"plastik","metin":"Plastik parçası var mıdır?","asama":"M"},{"id":"ahsap","metin":"Ahşap parçası var mıdır?","asama":"M"},{"id":"cam","metin":"Cam parçası var mıdır?","asama":"M"},{"id":"kumas","metin":"Kumaş veya tekstil parçası var mıdır?","asama":"M"},{"id":"kagit","metin":"Kağıt veya karton parçası var mıdır?","asama":"M"},{"id":"sert","metin":"Dış yüzeyi sert midir?","asama":"M"},{"id":"yumusak","metin":"Dokunduğunda yumuşak veya esnek midir?","asama":"M"},{"id":"kap","metin":"İçine bir şey konulabilir mi?","asama":"M"},{"id":"sivi","metin":"İçinde sıvı bulunur ya da sıvıyla kullanılır mı?","asama":"M"},{"id":"seffaf","metin":"Şeffaf veya yarı saydam bir kısmı var mıdır?","asama":"L"},{"id":"kapak","metin":"Açılıp kapanan bir kapağı var mıdır?","asama":"L"},{"id":"tekerlek","metin":"Tekerleği var mıdır?","asama":"L"},{"id":"tus","metin":"Tuşu veya düğmesi var mıdır?","asama":"L"},{"id":"ekran","metin":"Ekranı var mıdır?","asama":"L"},{"id":"elektrik","metin":"Elektrikle veya pille çalışır mı?","asama":"E"},{"id":"hareket","metin":"Kendi gücüyle yer değiştirebilir mi?","asama":"E"},{"id":"ucar","metin":"Uçabilir mi?","asama":"L"},{"id":"suda","metin":"Suda yaşar veya suda kullanılır mı?","asama":"L"},{"id":"giyilir","metin":"Vücuda giyilir veya takılır mı?","asama":"M"},{"id":"isik","metin":"Işık verir mi veya ışıklandırmak için kullanılır mı?","asama":"L"},{"id":"pisirir","metin":"Yemek pişirmek veya ısıtmak için kullanılır mı?","asama":"L"},{"id":"keser","metin":"Keser veya deler mi?","asama":"L"},{"id":"ses","metin":"Belirgin bir ses çıkarır mı?","asama":"L"},{"id":"olcer","metin":"Bir şeyin boyutunu, sıcaklığını veya miktarını ölçmeye yarar mı?","asama":"L"},{"id":"temizlik","metin":"Temizlik için kullanılır mı?","asama":"L"},{"id":"spor","metin":"Spor veya fiziksel aktivitede kullanılır mı?","asama":"M"},{"id":"oyun","metin":"Oyun veya eğlence amaçlı mıdır?","asama":"L"},{"id":"tasit","metin":"Ulaşım aracı mıdır?","asama":"M"},{"id":"yazi","metin":"Yazı yazmak, çizmek veya silmek için kullanılır mı?","asama":"L"},{"id":"tamir","metin":"Tamir, inşaat veya el işinde kullanılır mı?","asama":"L"},{"id":"oturma","metin":"Oturmak veya yatmak için kullanılır mı?","asama":"L"},{"id":"evcil","metin":"Evcil olarak beslenir mi?","asama":"L"},{"id":"tehlike","metin":"Tehlikeli olabilir mi?","asama":"L"},{"id":"katlanir","metin":"Katlanabilir veya şekli kolayca değişebilir mi?","asama":"L"},{"id":"cift","metin":"İki tanesi birlikte, takım hâlinde kullanılır mı?","asama":"L"},{"id":"hareketli","metin":"Dönen veya hareketli bir parçası var mıdır?","asama":"L"},{"id":"sus","metin":"Süs veya dekorasyon olarak kullanılır mı?","asama":"L"},{"id":"tatli","metin":"Tadı tatlıdır mı?","asama":"L"},{"id":"asili","metin":"Duvara asılır veya monte edilir mi?","asama":"L"},{"id":"koruma","metin":"Korunmak için giyilir veya kullanılır mı?","asama":"L"},{"id":"bilgi","metin":"Bilgi, haber veya iletişim için kullanılır mı?","asama":"L"},{"id":"yuvarlak","metin":"Yuvarlanabilir mi?","asama":"L"},{"id":"cok","metin":"Aynı anda birden fazla kişi kullanabilir mi?","asama":"L"},{"id":"memeli","metin":"Memeli bir hayvan mıdır?","asama":"M"},{"id":"kus","metin":"Kuş mudur?","asama":"M"},{"id":"bocek","metin":"Böcek midir?","asama":"M"},{"id":"ciftlik","metin":"Çiftlikte beslenir mi?","asama":"L"},{"id":"etobur","metin":"Diğer hayvanları yer mi?","asama":"L"},{"id":"tuy","metin":"Vücudu tüy, kürk veya yünle kaplı mıdır?","asama":"L"},{"id":"agac","metin":"Ağaç mıdır?","asama":"M"},{"id":"cicek","metin":"Çiçek açar mı?","asama":"L"},{"id":"meyve","metin":"Meyve midir?","asama":"M"},{"id":"sebze","metin":"Sebze midir?","asama":"M"},{"id":"icecek","metin":"İçecek midir?","asama":"M"},{"id":"sutlu","metin":"Süt ürünü müdür veya süt içerir mi?","asama":"L"},{"id":"pisirilir","metin":"Pişirilerek hazırlanır mı?","asama":"L"},{"id":"sicak","metin":"Genellikle sıcak olarak tüketilir veya kullanılır mı?","asama":"L"},{"id":"soguk","metin":"Genellikle soğuk tutulur mu?","asama":"L"},{"id":"bas","metin":"Başa takılır mı?","asama":"M"},{"id":"ayak","metin":"Ayağa giyilir mi?","asama":"M"},{"id":"el","metin":"Ele veya bileğe takılır mı?","asama":"M"},{"id":"boyun","metin":"Boyna takılır mı?","asama":"M"},{"id":"govde","metin":"Gövdeye giyilir mi?","asama":"M"},{"id":"kis","metin":"Kışın daha çok kullanılır mı?","asama":"L"},{"id":"teli","metin":"Telli bir çalgı mıdır?","asama":"L"},{"id":"ufleme","metin":"Üflenerek çalınır mı?","asama":"L"},{"id":"vurma","metin":"Vurularak çalınır mı?","asama":"L"},{"id":"top","metin":"Top mudur veya top oyununda kullanılır mı?","asama":"L"},{"id":"kirmizi","metin":"Tipik rengi kırmızı mıdır?","asama":"L"},{"id":"sari","metin":"Tipik rengi sarı mıdır?","asama":"L"},{"id":"yesil","metin":"Tipik rengi yeşil midir?","asama":"L"},{"id":"beyaz","metin":"Tipik rengi beyaz mıdır?","asama":"L"},{"id":"kahverengi","metin":"Tipik rengi kahverengi midir?","asama":"L"},{"id":"turuncu","metin":"Tipik rengi turuncu mudur?","asama":"L"},{"id":"gri","metin":"Tipik rengi gri midir?","asama":"L"},{"id":"ince","metin":"Uzun ve ince biçimlidir mi?","asama":"L"},{"id":"kure","metin":"Şekli küre veya topa benzer midir?","asama":"L"},{"id":"dikdortgen","metin":"Dikdörtgen veya köşeli biçimlidir mi?","asama":"L"},{"id":"havlar","metin":"Havlar mı?","asama":"L"},{"id":"miyav","metin":"Miyavlar mı?","asama":"L"},{"id":"igne","metin":"Yaprakları iğne biçiminde midir?","asama":"L"},{"id":"yilbasi","metin":"Yılbaşıyla ilişkilendirilir mi?","asama":"L"},{"id":"yaprakdoker","metin":"Sonbaharda yaprak döker mi?","asama":"L"},{"id":"tropik","metin":"Sıcak bölgelerle ilişkilendirilir mi?","asama":"L"},{"id":"diken","metin":"Dikeni veya batıcı bir kısmı var mıdır?","asama":"L"},{"id":"demet","metin":"Salkım veya demet hâlinde bulunur mu?","asama":"L"},{"id":"derin","metin":"Derin bir kap mıdır?","asama":"L"},{"id":"dokme","metin":"Sıvı dökmek için ağzı var mıdır?","asama":"L"},{"id":"kabuk","metin":"Soyulabilen veya kırılabilen bir kabuğu var mıdır?","asama":"L"},{"id":"suru","metin":"Sürü veya koloni hâlinde yaşar mı?","asama":"L"},{"id":"ag","metin":"Ağ örer mi?","asama":"L"},{"id":"gece","metin":"Geceleri aktiftir mi?","asama":"L"},{"id":"arama","metin":"Telefon görüşmesi yapılabilir mi?","asama":"L"},{"id":"ray","metin":"Ray üzerinde hareket eder mi?","asama":"L"},{"id":"lastik","metin":"Lastik (kauçuk) parçası var mıdır?","asama":"L"},{"id":"birlestirir","metin":"Parçaları birbirine bağlar veya sabitler mi?","asama":"L"},{"id":"uzak","metin":"Çok uzaktaki şeyleri görmeye yarar mı?","asama":"L"},{"id":"orgu","metin":"Örgü veya yünden yapılmıştır mı?","asama":"L"},{"id":"sayi","metin":"Üzerinde rakam veya sayı bulunur mu?","asama":"L"},{"id":"disli","metin":"Dişli veya çıkıntılı bir kısmı var mıdır?","asama":"L"},{"id":"ev","metin":"Genellikle ev içinde bulunur mu?","asama":"E"},{"id":"yaz","metin":"Yazın daha çok kullanılır veya tüketilir mi?","asama":"L"},{"id":"fermuar","metin":"Fermuarı veya düğmesi var mıdır?","asama":"L"},{"id":"boynuz","metin":"Boynuzu var mıdır?","asama":"L"},{"id":"kol","metin":"Kolu (yeni) var mıdır?","asama":"L"},{"id":"bacak","metin":"İki bacağı ayrı ayrı örter mi?","asama":"L"},{"id":"ust","metin":"Üst vücudu örter mi?","asama":"L"},{"id":"kasik","metin":"Kaşıkla yenir mi?","asama":"L"},{"id":"tuzlu","metin":"Tuzlu bir tadı var mıdır?","asama":"L"},{"id":"zaman","metin":"Zamanı gösteren bir şey midir?","asama":"L"},{"id":"yele","metin":"Boynunda yele denilen uzun tüyler var mıdır?","asama":"L"},{"id":"cizgili","metin":"Vücudunda belirgin çizgiler var mıdır?","asama":"L"},{"id":"tasma","metin":"Tasmayla gezdirilir mi?","asama":"L"},{"id":"hortum","metin":"Hortumu var mıdır?","asama":"L"},{"id":"uzunkuyruk","metin":"Kuyruğu ince ve uzundur mu?","asama":"L"},{"id":"susam","metin":"Üzerinde susam bulunur mu?","asama":"L"},{"id":"demlen","metin":"Demlenerek hazırlanır mı?","asama":"L"},{"id":"okunur","metin":"İçinde okunacak yazılar bulunur mu?","asama":"L"},{"id":"siviyemek","metin":"Çorba gibi sıvı yiyecekleri yemekte kullanılır mı?","asama":"L"},{"id":"sofra","metin":"Sofrada yemek yenilirken kullanılır mı?","asama":"L"},{"id":"kapiac","metin":"Kilidi açarak kapıyı açmaya yarar mı?","asama":"L"},{"id":"ocakta","metin":"Sıcak ocakta kullanılır mı?","asama":"L"},{"id":"kumandali","metin":"Uzaktan kumandayla kullanılır mı?","asama":"L"},{"id":"agizsagligi","metin":"Ağız ve diş sağlığı için kullanılır mı?","asama":"L"},{"id":"sirtta","metin":"Sırtta taşınır mı?","asama":"L"},{"id":"ortu","metin":"Yere serilen bir örtü müdür?","asama":"L"},{"id":"icilir","metin":"İçine konulan şey içecek olarak içilir mi?","asama":"L"},{"id":"fisli","metin":"Fişe takılarak prize bağlanır mı?","asama":"L"},{"id":"gezinir","metin":"Kimse kullanmadan kendiliğinden gezinebilir mi?","asama":"L"},{"id":"bilek","metin":"Ayağın bileğini örtecek kadar yüksektir mi?","asama":"L"},{"id":"tekparca","metin":"Tek, sert ve düz bir parçadır mı?","asama":"L"},{"id":"buyutur","metin":"Gözle görülemeyecek kadar küçük şeyleri büyütür mü?","asama":"L"},{"id":"kazar","metin":"Toprağı, kumu veya karı kazmak için kullanılır mı?","asama":"L"},{"id":"tekjin","metin":"Genellikle tek kullanımlık mıdır?","asama":"L"},{"id":"insantasir","metin":"İnsanları taşımak için kullanılır mı?","asama":"L"},{"id":"civicek","metin":"Çivi çakmak için kullanılır mı?","asama":"L"},{"id":"sapli","metin":"Uzun bir sapı var mıdır?","asama":"L"},{"id":"kisuykusu","metin":"Kış uykusuna yatar mı?","asama":"L"},{"id":"kemik","metin":"Kemik kemirmeyi sever mi?","asama":"L"},{"id":"perdeayak","metin":"Ayaklarında veya bacaklarında yüzme perdesi vardır mı?","asama":"L"},{"id":"kutup","metin":"Kutup bölgeleriyle ilişkilendirilir mi?","asama":"L"},{"id":"sakal","metin":"Gagasının veya çenesinin altında sarkan bir deri parçası vardır mı?","asama":"L"},{"id":"gunduz","metin":"Genellikle gündüz avlanır mı?","asama":"L"},{"id":"sekizkol","metin":"Sekiz kolu vardır mı?","asama":"L"},{"id":"kanat","metin":"Belirgin, büyük kanatları vardır mı?","asama":"L"},{"id":"cal","metin":"Çalı üzerinde yetişir mi?","asama":"L"},{"id":"sariorta","metin":"Çiçeğinin ortası sarıdır mı?","asama":"L"},{"id":"uzunbitki","metin":"Yetişkin bir insandan uzun boylu bir bitkidir mi?","asama":"L"},{"id":"tane","metin":"Beyaz tane veya toz hâlinde bulunur mu?","asama":"L"},{"id":"agacta","metin":"Ağaç üzerinde yetişir mi?","asama":"L"},{"id":"icyesil","metin":"Kesildiğinde içi yeşildir mi?","asama":"L"},{"id":"salca","metin":"Salça veya sos yapımında kullanılır mı?","asama":"L"},{"id":"sutkonur","metin":"İçine süt konulur mu?","asama":"L"},{"id":"dilim","metin":"Dilimlenerek yenilir veya servis edilir mi?","asama":"L"},{"id":"camasirlik","metin":"İçinde çamaşır yıkanır mı?","asama":"L"},{"id":"kizartma","metin":"İçinde kızartma yapılır mı?","asama":"L"},{"id":"karistir","metin":"Yemeği karıştırmak için kullanılır mı?","asama":"L"},{"id":"ayakli","metin":"Yerde duran ayakları vardır mı?","asama":"L"},{"id":"yatakoda","metin":"Genellikle yatak odasında bulunur mu?","asama":"L"},{"id":"basili","metin":"Basılı, önceden yazılmış bir içeriği vardır mı?","asama":"L"},{"id":"dinletir","metin":"Tek başına müzik veya haber dinletir mi?","asama":"L"},{"id":"fotoamacli","metin":"Temel amacı fotoğraf çekmek midir?","asama":"L"},{"id":"durak","metin":"Yol üzerinde durakları vardır mı?","asama":"L"},{"id":"vidasikar","metin":"Vidayı sıkmaya yarar mı?","asama":"L"},{"id":"telkeser","metin":"Metal tel kesmek için kullanılır mı?","asama":"L"},{"id":"sicaklik","metin":"Sıcaklığı ölçer veya gösterir mi?","asama":"L"},{"id":"siperlik","metin":"Siperliği veya ön siperi vardır mı?","asama":"L"},{"id":"sarkar","metin":"Uçları serbestçe sarkar mı?","asama":"L"},{"id":"ustegiyilir","metin":"Diğer giysilerin üzerine giyilir mi?","asama":"L"},{"id":"kulak","metin":"Kulağa takılır mı?","asama":"L"},{"id":"tokmak","metin":"Tokmakla vurularak çalınır mı?","asama":"L"},{"id":"yay","metin":"Yay çekilerek çalınır mı?","asama":"L"},{"id":"boru","metin":"Şekli boru gibi uzundur mu?","asama":"L"},{"id":"yildizbas","metin":"Başı yıldız veya artı biçimindedir mi?","asama":"L"},{"id":"yemekle","metin":"Yiyecekle doğrudan temas eder mi?","asama":"L"},{"id":"eriyici","metin":"Suya değince zamanla yumşayıp erir mi?","asama":"L"},{"id":"macunla","metin":"Macun veya toz gibi bir temizlik maddesiyle birlikte kullanılır mı?","asama":"L"},{"id":"koruyucu","metin":"Sahibini koruyabilir mi?","asama":"L"},{"id":"supurme","metin":"Yer süpürmek için kullanılır mı?","asama":"L"},{"id":"icibos","metin":"İçi boşluklu ve tohumları ortadadır mı?","asama":"L"},{"id":"fircasekli","metin":"Ucu kıllı, dik bir fırçadır mı?","asama":"L"},{"id":"donenparca","metin":"İçinde dönen bir parçası vardır mı?","asama":"L"},{"id":"demitcek","metin":"Demiri çeker mi?","asama":"L"}];
+        const HAM_NESNELER = [["Aslan","canli hayvan dogal kg1 kg20 dis hareket ses tehlike memeli etobur tuy sari yele","suru koruyucu"],["Fil","canli hayvan dogal kg1 kg20 uzun dis hareket ses memeli gri hortum","tropik"],["Zürafa","canli hayvan dogal kg1 kg20 uzun dis hareket memeli sari kahverengi","tropik boynuz"],["At","canli hayvan dogal kg1 kg20 dis hareket ses evcil memeli ciftlik tuy kahverengi yele uzunkuyruk","tasit tasma"],["İnek","canli hayvan dogal kg1 kg20 dis hareket ses evcil memeli ciftlik tuy beyaz suru boynuz uzunkuyruk",""],["Ayı","canli hayvan dogal kg1 kg20 dis hareket tehlike memeli tuy kahverengi kisuykusu","yumusak etobur kemik"],["Köpek","canli hayvan dogal kg1 dis hareket ses evcil memeli etobur tuy havlar tasma uzunkuyruk kemik koruyucu","salon yumusak kahverengi ev"],["Kedi","canli hayvan dogal kg1 salon hareket ses evcil memeli etobur tuy miyav ev uzunkuyruk","elde dis yumusak gece tasma kemik"],["Tavşan","canli hayvan dogal kg1 hareket evcil memeli tuy","elde yumusak beyaz ev"],["Maymun","canli hayvan dogal kg1 dis hareket ses memeli tuy kahverengi tropik suru uzunkuyruk",""],["Tavuk","canli hayvan dogal kg1 dis hareket ses evcil kus ciftlik suru","yenir ucar beyaz kahverengi kanat"],["Kartal","canli hayvan dogal kg1 dis hareket ucar tehlike kus etobur kahverengi gunduz kanat","ses"],["Baykuş","canli hayvan dogal dis hareket ucar ses kus etobur kahverengi gece kanat","kg1"],["Papağan","canli hayvan dogal hareket ucar ses evcil kus yesil tropik ev kanat","elde kirmizi"],["Penguen","canli hayvan dogal kg1 dis hareket suda kus beyaz suru perdeayak kutup","ses"],["Yılan","canli hayvan dogal kg1 dis hareket tehlike etobur ince","ses yesil"],["Kurbağa","canli hayvan dogal elde dis hareket ses yesil perdeayak","cep sert suda"],["Kaplumbağa","canli hayvan dogal dis sert hareket evcil kabuk","elde kg1 suda yesil kahverengi kisuykusu"],["Balık","canli hayvan dogal hareket suda suru","yenir elde dis ev cizgili"],["Yunus","canli hayvan dogal kg1 kg20 dis hareket suda ses memeli etobur gri suru",""],["Kelebek","canli hayvan dogal elde cep dis hareket ucar bocek kanat","turuncu cizgili"],["Arı","canli hayvan dogal elde cep dis hareket ucar ses tehlike bocek sari suru cizgili","kanat"],["Karınca","canli hayvan dogal elde cep dis hareket bocek suru","kahverengi"],["Fare","canli hayvan dogal elde hareket memeli tuy gri uzunkuyruk","cep yumusak evcil ev"],["Meşe Ağacı","canli bitki dogal kg1 kg20 uzun dis ahsap sert agac yesil yaprakdoker","kahverengi"],["Çam Ağacı","canli bitki dogal kg1 kg20 uzun dis ahsap sert agac yesil igne yilbasi",""],["Gül","canli bitki dogal elde dis sus cicek kirmizi diken cal","tehlike"],["Lale","canli bitki dogal elde dis sus cicek kirmizi sari",""],["Papatya","canli bitki dogal elde dis cicek sari beyaz sariorta","sus"],["Ayçiçeği","canli bitki dogal dis cicek sari uzunbitki","yenir uzun sus"],["Kaktüs","canli bitki dogal elde tehlike yesil diken","dis sus"],["Taş","dogal elde kg1 dis sert gri","yuvarlak"],["Elmas","dogal elde cep sert seffaf sus","beyaz ev"],["Tuz","dogal yenir elde mutfak beyaz ev tuzlu tane","sofra"],["Elma","dogal yenir elde mutfak tatli yuvarlak meyve kirmizi yesil kure ev agacta","sert dilim"],["Muz","dogal yenir elde mutfak tatli meyve sari tropik demet kabuk ev","yumusak ince"],["Çilek","dogal yenir elde mutfak tatli meyve kirmizi ev","cep yumusak"],["Portakal","dogal yenir elde mutfak yuvarlak meyve turuncu kure kabuk ev","sivi tatli"],["Üzüm","dogal yenir elde mutfak tatli meyve yesil demet ev","cep yuvarlak kure"],["Domates","dogal yenir elde mutfak yuvarlak sebze kirmizi ev salca","yumusak kure"],["Havuç","dogal yenir elde mutfak sebze turuncu ince ev","sert"],["Patates","dogal yenir elde mutfak sert sebze pisirilir kahverengi ev","yuvarlak"],["Limon","dogal yenir elde mutfak meyve sari kabuk ev","sivi"],["Karpuz","dogal yenir kg1 mutfak sert tatli yuvarlak meyve yesil kure kabuk ev yaz dilim","dis sivi kirmizi"],["Yumurta","yenir elde mutfak sert beyaz kabuk ev","dogal cep yuvarlak pisirilir"],["Ekmek","yapay yenir elde mutfak yumusak pisirilir kahverengi ev","tuzlu"],["Peynir","yapay yenir elde mutfak sutlu beyaz ev tuzlu","yumusak"],["Süt","yapay yenir elde mutfak sivi icecek sutlu beyaz ev","soguk"],["Su","dogal yenir elde mutfak sivi seffaf icecek ev","soguk"],["Çay","yapay yenir elde mutfak sivi icecek sicak ev demlen","kirmizi"],["Kahve","yapay yenir elde mutfak sivi icecek sicak kahverengi ev sutkonur",""],["Bal","yenir elde mutfak sivi tatli sari ev","dogal kasik"],["Çikolata","yapay yenir elde mutfak tatli kahverengi ev","sert sutlu dilim"],["Dondurma","yapay yenir elde mutfak tatli sutlu soguk ev yaz kasik","yumusak"],["Pizza","yapay yenir elde mutfak sutlu pisirilir sicak ev dilim","kirmizi tuzlu"],["Buzdolabı","yapay kg1 kg20 mutfak metal plastik sert kap kapak elektrik soguk beyaz dikdortgen ev fisli ayakli","uzun seffaf tus ses"],["Çamaşır Makinesi","yapay kg1 kg20 metal plastik kap sivi seffaf kapak tus elektrik ses temizlik hareketli beyaz dikdortgen ev fisli camasirlik ayakli","banyo"],["Mikrodalga Fırın","yapay kg1 mutfak metal plastik cam sert kap seffaf kapak tus elektrik pisirir hareketli dikdortgen ev fisli","ses sicak ocakta ayakli sicaklik"],["Ocak","yapay kg1 kg20 mutfak metal sert tus pisirir tehlike sicak ev ocakta","elektrik fisli kizartma ayakli"],["Tencere","yapay mutfak metal sert kap kapak pisirir derin ev ocakta","elde kg1 cift sicak siviyemek sapli yemekle"],["Tava","yapay elde mutfak metal sert kap pisirir ev ocakta sapli kizartma","sicak yemekle"],["Kaşık","yapay elde mutfak metal sert cift ince ev siviyemek sofra karistir yemekle","cep ahsap kap"],["Çatal","yapay elde mutfak metal sert cift ince disli ev sofra yemekle","cep"],["Mutfak Bıçağı","yapay elde mutfak metal sert keser tehlike ince ev","sofra"],["Çay Bardağı","yapay elde mutfak cam sert kap sivi seffaf ev sofra icilir","cift"],["Tabak","yapay elde mutfak sert kap ev sofra","cift beyaz kure siviyemek yemekle"],["Su Şişesi","yapay elde mutfak plastik kap sivi seffaf kapak ev icilir","sert yumusak dokme"],["Termos","yapay elde mutfak metal sert kap sivi kapak ev icilir","derin"],["Çaydanlık","yapay elde mutfak metal sert kap sivi kapak pisirir dokme ev ocakta icilir","elektrik ses sicak derin sapli"],["Sandalye","yapay kg1 salon sert oturma ev ayakli","metal plastik ahsap katlanir"],["Masa","yapay kg1 salon sert cok dikdortgen ev ayakli","kg20 metal ahsap"],["Yatak","yapay kg1 kg20 kumas yumusak oturma dikdortgen ev ayakli yatakoda","uzun cok beyaz"],["Koltuk","yapay kg1 kg20 salon kumas yumusak oturma cok ev ayakli","ahsap"],["Dolap","yapay kg1 kg20 uzun ahsap sert kap kapak dikdortgen ev ayakli","salon kahverengi"],["Halı","yapay kg1 salon kumas yumusak sus dikdortgen ev ortu",""],["Perde","yapay kg1 salon kumas yumusak sus asili ev sarkar",""],["Yastık","yapay elde kumas yumusak oturma ev","beyaz dikdortgen yatakoda"],["Battaniye","yapay elde kg1 kumas yumusak katlanir kis dikdortgen ev","ortu yatakoda"],["Ayna","yapay banyo cam sert asili ev","elde kg1 salon sus dikdortgen"],["Duvar Saati","yapay elde hareketli asili sayi ev zaman","metal plastik cam seffaf elektrik ses kure"],["Lamba","yapay salon tus elektrik isik ev fisli","elde cam seffaf asili sari"],["Mum","yapay elde sert isik tehlike ince ev","salon sus beyaz"],["Elektrikli Süpürge","yapay kg1 plastik sert tekerlek tus elektrik ses temizlik hareketli ev fisli supurme","demitcek"],["Robot Süpürge","yapay kg1 salon plastik sert tekerlek tus elektrik hareket ses temizlik hareketli ev fisli gezinir supurme",""],["Ütü","yapay elde kg1 metal plastik sert tus elektrik tehlike sicak ev fisli","sivi donenparca"],["Saç Kurutma Makinesi","yapay elde banyo plastik sert tus elektrik ses sicak ev fisli","tehlike hareketli"],["Diş Fırçası","yapay elde cep banyo plastik temizlik ince ev agizsagligi macunla fircasekli","sert yumusak"],["Havlu","yapay elde banyo kumas yumusak temizlik katlanir dikdortgen ev","beyaz"],["Sabun","yapay elde banyo sert temizlik ev eriyici","cep beyaz dikdortgen"],["Şemsiye","yapay elde dis metal kumas katlanir hareketli koruma ev sapli","kis ince"],["Kitap","yapay elde okul kagit bilgi dikdortgen ev okunur basili","salon sert kapak katlanir"],["Anahtar","yapay elde cep metal sert ince disli ev kapiac",""],["Televizyon","yapay kg1 salon plastik sert tus ekran elektrik ses bilgi cok dikdortgen ev kumandali fisli dinletir","cam seffaf asili ayakli"],["Radyo","yapay plastik sert tus elektrik ses bilgi dikdortgen ev dinletir","elde kg1 salon"],["Vazo","yapay elde salon cam sert kap seffaf sus ev","derin"],["Klima","yapay kg1 salon plastik sert tus elektrik ses hareketli asili soguk beyaz dikdortgen ev kumandali fisli","sicak"],["Akıllı Telefon","yapay elde cep metal plastik cam sert tus ekran elektrik ses bilgi dikdortgen arama sayi ev dinletir","seffaf fisli fotoamacli"],["Dizüstü Bilgisayar","yapay kg1 okul metal plastik cam sert kapak tus ekran elektrik katlanir bilgi dikdortgen ev fisli","elde"],["Tablet","yapay elde metal plastik cam sert ekran elektrik bilgi dikdortgen ev","okul tus oyun fisli"],["Akıllı Saat","yapay metal plastik cam sert ekran elektrik giyilir bilgi el sayi ev zaman","cep tus"],["Kulaklık","yapay plastik sert elektrik giyilir ses cift ev kulak","cep tus"],["Fotoğraf Makinesi","yapay elde metal plastik cam sert tus ekran elektrik ev fotoamacli","kg1 seffaf fisli"],["Drone","yapay dis plastik sert elektrik hareket ucar ses hareketli","elde tus kumandali fisli kanat"],["Oyun Konsolu","yapay kg1 salon plastik sert tus elektrik oyun ev kumandali fisli",""],["Klavye","yapay elde okul plastik sert tus elektrik bilgi dikdortgen sayi ev fisli",""],["Hesap Makinesi","yapay elde okul plastik sert tus ekran elektrik dikdortgen sayi ev",""],["Otomobil","yapay kg1 kg20 dis metal plastik cam sert seffaf kapak tekerlek tus hareket ses tasit hareketli cok lastik insantasir","uzun kap ekran elektrik tehlike"],["Bisiklet","yapay kg1 dis metal sert tekerlek spor tasit hareketli lastik insantasir","hareket"],["Motosiklet","yapay kg1 kg20 dis metal sert tekerlek hareket ses tasit hareketli lastik insantasir","elektrik tehlike"],["Otobüs","yapay kg1 kg20 uzun dis metal cam sert seffaf kapak tekerlek hareket ses tasit cok lastik insantasir durak","kap"],["Tren","yapay kg1 kg20 uzun dis metal cam sert kapak tekerlek hareket ses tasit cok ray insantasir","kap durak"],["Uçak","yapay kg1 kg20 uzun dis metal cam sert seffaf kapak tekerlek hareket ucar ses tasit hareketli cok insantasir kanat","kap lastik"],["Gemi","yapay kg1 kg20 uzun dis metal sert kapak hareket suda tasit cok insantasir","kap"],["Kaykay","yapay elde kg1 dis ahsap sert tekerlek spor","tasit"],["Roket","yapay kg1 kg20 uzun dis metal sert hareket ucar tehlike","tasit hareketli insantasir"],["Paten","yapay elde kg1 dis tekerlek giyilir spor cift hareketli lastik ev","sert"],["Çekiç","yapay elde kg1 metal sert tamir birlestirir civicek sapli","ahsap tehlike ev"],["Tornavida","yapay elde metal plastik sert tamir birlestirir ev vidasikar","cep"],["Testere","yapay elde metal sert keser tamir tehlike disli sapli","ses ev"],["Makas","yapay elde okul metal plastik sert keser hareketli","tamir cift telkeser"],["Pense","yapay elde metal sert tamir hareketli ev telkeser","birlestirir"],["Matkap","yapay elde kg1 metal plastik sert tus elektrik ses tamir tehlike hareketli ev","fisli civicek vidasikar donenparca"],["Balta","yapay elde kg1 dis metal ahsap sert keser tamir tehlike sapli","kazar"],["Merdiven","yapay kg1 uzun metal sert tamir","dis ahsap katlanir"],["Metre","yapay elde okul plastik sert olcer tamir sari sayi","metal katlanir"],["Pusula","yapay elde cep metal plastik cam sert seffaf hareketli","dis olcer ev demitcek"],["Termometre","yapay elde plastik sert olcer ince sayi ev sicaklik","banyo cam sivi seffaf ekran elektrik"],["Mikroskop","yapay kg1 okul metal cam sert seffaf hareketli buyutur","olcer ev"],["Teleskop","yapay kg1 dis metal cam sert seffaf uzak","uzun hareketli ev buyutur"],["Bere","yapay elde kumas yumusak giyilir bas kis orgu ev","cep dis"],["Şapka","yapay elde kumas giyilir bas ev siperlik","dis yumusak koruma yaz"],["Bot","yapay elde giyilir cift koruma ayak kis ev bilek","sert kap"],["Ayakkabı","yapay elde giyilir cift ayak ev","sert kap"],["Çorap","yapay elde cep kumas yumusak giyilir cift ayak ev","orgu"],["Eldiven","yapay elde kumas yumusak giyilir cift koruma el kis ev","cep orgu"],["Atkı","yapay elde kumas yumusak giyilir boyun kis orgu ev sarkar","ince"],["Ceket","yapay elde kumas giyilir govde kis ev fermuar kol ust ustegiyilir","koruma"],["Pantolon","yapay elde kumas yumusak giyilir govde ev fermuar bacak",""],["Kemer","yapay elde metal yumusak giyilir govde ince ev","cep kumas"],["Kravat","yapay elde kumas yumusak giyilir sus boyun ince ev","cep sarkar"],["Güneş Gözlüğü","yapay elde dis plastik sert seffaf giyilir katlanir koruma ev yaz","cep cam cift bas siperlik"],["Yüzük","yapay elde cep metal sert giyilir sus el ev",""],["Kolye","yapay elde cep giyilir sus boyun ev","metal"],["Sırt Çantası","yapay elde kumas kap kapak giyilir ev fermuar sirtta","kg1 dis okul yumusak"],["Kask","yapay elde dis plastik sert giyilir spor koruma bas","ev siperlik"],["Futbol Topu","yapay elde dis spor oyun yuvarlak top beyaz kure","plastik yumusak cok"],["Basketbol Topu","yapay elde dis spor oyun yuvarlak top turuncu kure lastik","sert"],["Tenis Raketi","yapay elde dis spor top","metal plastik ev"],["Kayak","yapay dis sert spor cift kis ince","uzun plastik ev bilek"],["Zar","yapay elde cep sert oyun sayi ev","plastik cift yuvarlak dikdortgen"],["Satranç Takımı","yapay elde kg1 salon sert oyun cift ev","plastik ahsap cok"],["Oyuncak Ayı","yapay elde kumas yumusak oyun tuy kahverengi ev",""],["Balon","yapay elde yumusak oyun kure lastik ev","seffaf hareket ucar sus yuvarlak kirmizi"],["Uçurtma","yapay elde dis ucar oyun yaz","plastik kumas kagit hareket ince"],["Çadır","yapay kg1 dis kumas kap kapak katlanir koruma cok fermuar","ortu"],["Olta","yapay dis metal plastik sert suda ince sapli","elde uzun spor"],["Gitar","yapay kg1 ahsap sert ses teli ev","salon hareketli"],["Piyano","yapay kg1 kg20 salon metal ahsap sert tus ses ev","kapak cok teli vurma"],["Trompet","yapay elde metal sert ses ufleme sari ev boru",""],["Davul","yapay kg1 sert ses vurma ev tokmak","ahsap cift hareketli kure"],["Keman","yapay elde ahsap sert ses teli ev yay",""],["Flüt","yapay elde metal sert ses ufleme gri ince ev boru",""],["Kalem","yapay elde cep okul sert yazi ince ev","plastik ahsap"],["Silgi","yapay elde cep okul yumusak yazi lastik ev","beyaz"],["Defter","yapay elde okul kagit yazi ev","sert katlanir bilgi okunur"],["Zımba","yapay elde okul metal plastik sert hareketli birlestirir ev",""],["Para","yapay elde cep kagit dikdortgen sayi ev","katlanir sus yesil okunur basili"],["Kilit","yapay elde metal sert hareketli koruma ev",""],["Kurt","canli hayvan dogal kg1 kg20 dis hareket ses tehlike memeli etobur tuy gri suru uzunkuyruk","koruyucu"],["Tilki","canli hayvan dogal kg1 dis hareket memeli etobur tuy turuncu uzunkuyruk","kirmizi"],["Geyik","canli hayvan dogal kg1 kg20 dis hareket memeli tuy kahverengi boynuz",""],["Kanguru","canli hayvan dogal kg1 kg20 dis hareket memeli tuy kahverengi tropik uzunkuyruk",""],["Panda","canli hayvan dogal kg1 kg20 dis hareket memeli tuy beyaz","uzunkuyruk"],["Timsah","canli hayvan dogal kg1 kg20 dis hareket suda tehlike etobur yesil tropik","sert"],["Ördek","canli hayvan dogal kg1 dis hareket ucar suda ses kus suru perdeayak kanat","ciftlik"],["Hindi","canli hayvan dogal kg1 dis hareket ses kus ciftlik sakal","kanat"],["Kirpi","canli hayvan dogal elde dis hareket memeli kahverengi diken gece","kisuykusu"],["Sincap","canli hayvan dogal elde dis hareket memeli tuy kahverengi",""],["Ahtapot","canli hayvan dogal kg1 dis hareket suda sekizkol",""],["Balina","canli hayvan dogal kg1 kg20 uzun dis hareket suda memeli gri",""],["Kaplan","canli hayvan dogal kg1 kg20 dis hareket tehlike memeli etobur tuy turuncu tropik cizgili uzunkuyruk",""],["Deniz","dogal kg1 kg20 uzun dis sivi suda tuzlu",""],["Kar","dogal elde dis soguk kis beyaz kutup",""],["Kiraz","dogal yenir elde cep mutfak tatli meyve kirmizi kure ev yaz agacta",""],["Kavun","dogal yenir elde kg1 mutfak sert tatli meyve sari kure kabuk ev yaz","dilim"],["Kivi","dogal yenir elde mutfak meyve yesil ev icyesil","kabuk"],["Salatalık","dogal yenir elde mutfak sebze yesil ince ev yaz icyesil",""],["Biber","dogal yenir elde mutfak sebze kirmizi yesil ev icibos","icyesil salca"],["Makarna","yapay yenir elde mutfak pisirilir sicak sari ev",""],["Simit","yapay yenir elde mutfak pisirilir kahverengi kure ev susam","tuzlu"],["Yoğurt","yapay yenir elde mutfak yumusak sutlu soguk beyaz ev kasik",""],["Meyve Suyu","yapay yenir elde mutfak sivi tatli icecek soguk ev",""],["Şeker","yapay yenir elde cep mutfak sert tatli beyaz ev tane",""],["Bulaşık Makinesi","yapay kg1 kg20 mutfak metal plastik sert kap sivi kapak tus elektrik ses temizlik hareketli beyaz dikdortgen ev fisli ayakli","cam seffaf"],["Blender","yapay elde kg1 mutfak plastik cam sert kap tus elektrik keser ses hareketli ev fisli",""],["Tost Makinesi","yapay elde kg1 mutfak metal plastik sert kapak tus elektrik pisirir sicak ev ocakta fisli",""],["Vantilatör","yapay elde kg1 plastik sert tus elektrik ses hareketli soguk ev yaz fisli",""],["Soba","yapay kg1 kg20 metal sert kapak pisirir tehlike sicak kis ev ocakta","ayakli sicaklik"],["Ampul","yapay elde cep cam sert seffaf elektrik isik ev",""],["Raf","yapay kg1 salon ahsap sert asili ev",""],["Çerçeve","yapay elde salon ahsap cam sert seffaf sus asili dikdortgen ev",""],["Saksı","yapay elde sert kap sus ev ayakli","dis"],["Kova","yapay elde kg1 plastik sert kap sivi temizlik ev",""],["Süpürge","yapay elde kg1 sert temizlik ince ev sapli supurme","plastik ahsap macunla fircasekli"],["Paspas","yapay elde kg1 kumas yumusak temizlik ev sapli","supurme fircasekli"],["Çöp Kutusu","yapay kg1 mutfak plastik sert kap kapak ev ayakli",""],["Kavanoz","yapay elde mutfak cam sert kap seffaf kapak ev","icilir"],["Tarak","yapay elde cep banyo plastik sert ince disli ev",""],["Şampuan","yapay elde banyo plastik kap sivi kapak temizlik ev",""],["Parfüm","yapay elde cep banyo cam sivi seffaf kapak sus ev",""],["Ruj","yapay elde cep banyo plastik sert sus kirmizi ince ev",""],["Küvet","yapay kg1 kg20 banyo sert kap sivi ev ayakli",""],["Musluk","yapay elde kg1 mutfak banyo metal sert sivi hareketli ev",""],["Yazıcı","yapay kg1 okul plastik kagit sert tus ekran elektrik bilgi ev fisli",""],["Mikrofon","yapay elde metal plastik sert elektrik ses ev fisli",""],["Kumanda","yapay elde salon plastik sert tus elektrik dikdortgen ev",""],["Kamyon","yapay kg1 kg20 uzun dis metal cam sert kapak tekerlek hareket ses tasit hareketli lastik","insantasir"],["Sıcak Hava Balonu","yapay kg1 kg20 uzun dis kumas ucar tasit cok insantasir","hareket"],["Çivi","yapay elde cep metal sert tamir tehlike ince birlestirir","ev"],["Vida","yapay elde cep metal sert tamir ince birlestirir disli yildizbas","ev"],["El Feneri","yapay elde dis metal plastik sert tus elektrik isik ev",""],["Çakmak","yapay elde cep metal plastik sert tehlike sicak ev",""],["Kibrit","yapay elde cep ahsap kagit sert tehlike sicak ev",""],["Kazak","yapay elde kumas yumusak giyilir govde kis orgu ev kol ust",""],["Gömlek","yapay elde kumas yumusak giyilir govde ev fermuar kol ust",""],["Küpe","yapay elde cep metal sert giyilir cift sus ev kulak",""],["Yağmurluk","yapay elde dis giyilir koruma govde ev fermuar kol ust ustegiyilir",""],["Oyun Kartı","yapay elde cep kagit oyun cok dikdortgen ev","okunur basili"],["Puzzle","yapay elde kg1 kagit oyun dikdortgen ev",""],["Bebek","yapay elde plastik kumas oyun ev",""],["Oyuncak Araba","yapay elde plastik sert tekerlek oyun ev","yuvarlak"],["Armonika","yapay elde cep metal sert ses ufleme ev",""],["Kalemtıraş","yapay elde cep okul metal plastik sert keser ev donenparca",""],["Yapıştırıcı","yapay elde cep okul plastik sert kapak birlestirir ev",""],["Yazı Tahtası","yapay kg1 kg20 okul sert yazi asili dikdortgen okunur",""],["Dünya Küresi","yapay elde kg1 okul plastik sert hareketli bilgi yuvarlak kure ev",""],["Cüzdan","yapay elde cep yumusak katlanir dikdortgen ev",""],["Bayrak","yapay elde dis kumas asili kirmizi dikdortgen","okunur basili"],["El Çantası","yapay elde kg1 yumusak kap kapak ev fermuar",""],["Mıknatıs","yapay elde cep okul metal sert ev demitcek",""],["Tahta Kaşık","yapay elde mutfak ahsap sert ince ev tekjin yemekle","kap cift"],["Park Bankı","yapay kg1 dis ahsap sert oturma cok ayakli","metal kahverengi"],["Mantar","canli dogal yenir elde mutfak beyaz","yumusak kahverengi ev"],["Çim","canli bitki dogal dis yesil yaz","yumusak ev"],["Cetvel","yapay elde okul sert olcer ince sayi ev tekparca","metal plastik katlanir sari"],["Kürek","yapay elde kg1 dis sert kazar sapli","metal plastik ahsap spor"],["Temizlik Fırçası","yapay elde sert temizlik ince ev fircasekli","mutfak banyo plastik ahsap"]];
+
+        const nesneler = HAM_NESNELER.map(([isim, evet, belki]) => {
+            const ozellikler = {};
+            sorular.forEach(s => { ozellikler[s.id] = false; });
+            evet.split(" ").filter(Boolean).forEach(k => { ozellikler[k] = true; });
+            belki.split(" ").filter(Boolean).forEach(k => { ozellikler[k] = "belki"; });
+            return { isim, ozellikler };
+        });
+
+                function MotorOlustur(sorular, nesneler, rastgele) {
+            rastgele = rastgele || Math.random;
+            const m = { secilen: null, tur: 1, gecmis: [], sonEvetTurundanBeriGecenTur: 0 };
+            const tutarliMi = (a, b) => a === b || a === "belki" || b === "belki";
+
+            function karistir(dizi) {
+                const k = dizi.slice();
+                for (let i = k.length - 1; i > 0; i--) {
+                    const j = Math.floor(rastgele() * (i + 1));
+                    [k[i], k[j]] = [k[j], k[i]];
+                }
+                return k;
+            }
+
+            m.baslat = function (idx) {
+                m.secilen = nesneler[idx !== undefined ? idx : Math.floor(rastgele() * nesneler.length)];
+                m.tur = 1;
+                m.gecmis = [];
+                m.sonEvetTurundanBeriGecenTur = 0;
+            };
+
+            m.adaylar = function () {
+                return nesneler.filter(n => m.gecmis.every(g => tutarliMi(n.ozellikler[g.qId], g.cevap)));
+            };
+
+            function bolunme(q, ad) {
+                let e = 0, h = 0, b = 0;
+                ad.forEach(n => {
+                    const v = n.ozellikler[q.id];
+                    if (v === true) e++; else if (v === false) h++; else b++;
+                });
+                return { e, h, b };
+            }
+
+            // Beklenen aday azalmasi: gizli nesne adaylar arasinda esit olasilikli kabul edilir
+            m.puan = function (q, ad) {
+                const N = ad.length;
+                if (N === 0) return 0;
+                const { e, h, b } = bolunme(q, ad);
+                const beklenen = (e / N) * (e + b) + (h / N) * (h + b) + (b / N) * N;
+                return N - beklenen;
+            };
+
+            m.onerilenSorular = function () {
+                const sorulan = new Set(m.gecmis.map(g => g.qId));
+                const ad = m.adaylar();
+                const tur = m.tur;
+                const gizli = m.secilen.ozellikler;
+                const acik = sorular.filter(q => !sorulan.has(q.id));
+
+                // Bir soru ancak kalan adaylar arasinda hem EVET hem HAYIR cevabi varsa anlamlidir;
+                // aksi halde cevap onceki cevaplardan zaten bellidir.
+                const bolen = acik.filter(q => { const t = bolunme(q, ad); return t.e > 0 && t.h > 0; });
+                let havuz = bolen;
+                // Tahmin hakki acilmadan (ilk 9 soru) oyunu tek adaya indirecek sorulari tercih etme
+                if (tur <= 9 && ad.length >= 2) {
+                    const guv = bolen.filter(q => ad.filter(n => tutarliMi(n.ozellikler[q.id], gizli[q.id])).length >= 2);
+                    if (guv.length >= 3) havuz = guv;
+                }
+                // Asama: ilk turlarda genel, sonra ozel sorular
+                const asamali = [];
+                if (tur <= 3) asamali.push(havuz.filter(q => q.asama === "E"));
+                if (tur <= 8) asamali.push(havuz.filter(q => q.asama !== "L"));
+                asamali.push(havuz);
+                for (const p of asamali) { if (p.length >= 6) { havuz = p; break; } }
+
+                if (havuz.length < 3) {
+                    // Yetersiz bolen soru: gizli nesne icin cevabi EVET olan ek sorular ekle
+                    const ek = acik.filter(q => !havuz.includes(q) && gizli[q.id] === true);
+                    havuz = havuz.concat(ek);
+                }
+                if (havuz.length < 3) havuz = havuz.concat(acik.filter(q => !havuz.includes(q)));
+
+                const skorlu = havuz.map(q => ({ soru: q, puan: m.puan(q, ad) })).sort((a, b) => b.puan - a.puan);
+                const imza = q => ad.map(n => { const v = n.ozellikler[q.id]; return v === true ? "1" : v === false ? "0" : "b"; }).join("");
+                const enIyi = skorlu.slice(0, Math.min(10, skorlu.length));
+
+                // Rastgele ama imzasi farkli 3 soru
+                let secilen = [];
+                const imzalar = new Set();
+                for (const q of karistir(enIyi.map(s => s.soru))) {
+                    const i = imza(q);
+                    if (!imzalar.has(i)) { secilen.push(q); imzalar.add(i); }
+                    if (secilen.length === 3) break;
+                }
+                for (const s of skorlu) {
+                    if (secilen.length >= 3) break;
+                    if (!secilen.includes(s.soru)) secilen.push(s.soru);
+                }
+                secilen = secilen.slice(0, 3);
+
+                // Cevap cesitliligi: en az bir EVET ve (mumkunse) en az bir HAYIR
+                const degistir = (hedefDeger) => {
+                    const adayHavuz = skorlu.filter(s => gizli[s.soru.id] === hedefDeger && !secilen.includes(s.soru));
+                    if (!adayHavuz.length) return;
+                    // en dusuk puanli ve hedef degeri tasimayan karti degistir
+                    let dusuk = -1, dusukPuan = Infinity;
+                    secilen.forEach((q, i) => {
+                        if (gizli[q.id] === hedefDeger) return;
+                        const k = skorlu.find(s => s.soru === q);
+                        const p = k ? k.puan : -Infinity;
+                        if (p < dusukPuan) { dusukPuan = p; dusuk = i; }
+                    });
+                    if (dusuk >= 0) secilen[dusuk] = adayHavuz[0].soru;
+                };
+                if (!secilen.some(q => gizli[q.id] === true)) degistir(true);
+                if (!secilen.some(q => gizli[q.id] === false)) degistir(false);
+
+                m.sonEvetTurundanBeriGecenTur = 0;
+                return secilen;
+            };
+
+            m.cevapla = function (soru) {
+                const cevap = m.secilen.ozellikler[soru.id];
+                m.gecmis.push({ qId: soru.id, cevap: cevap });
+                return cevap;
+            };
+
+            m.tahminSecenekleri = function () {
+                const diger = nesneler.filter(n => n.isim !== m.secilen.isim);
+                const tutarli = m.adaylar().filter(n => n.isim !== m.secilen.isim);
+                let celdirici;
+                if (tutarli.length >= 4) {
+                    celdirici = karistir(tutarli).slice(0, 4);
+                } else {
+                    celdirici = tutarli.slice();
+                    const var_ = new Set(celdirici.map(n => n.isim));
+                    const skorlu = karistir(diger.filter(n => !var_.has(n.isim))).map(n => {
+                        let s = 0;
+                        m.gecmis.forEach(g => {
+                            const v = n.ozellikler[g.qId];
+                            if (v === g.cevap) s += 2; else if (v === "belki" || g.cevap === "belki") s += 1;
+                        });
+                        return { n, s };
+                    }).sort((a, b) => b.s - a.s);
+                    while (celdirici.length < 4 && skorlu.length) celdirici.push(skorlu.shift().n);
+                }
+                return karistir([m.secilen, ...celdirici]);
+            };
+
+            return m;
+        }
+
+
+        const motor = MotorOlustur(sorular, nesneler);
+        let mevcutSoruSayisi = 1;
+
+        const mateceImg = document.getElementById("mateceImg");
+        const welcomeModal = document.getElementById("welcomeModal");
+        const startBtn = document.getElementById("startBtn");
+
+        const screenQuestionSelect = document.getElementById("screenQuestionSelect");
+        const screenAnswer = document.getElementById("screenAnswer");
+        const screenGuess = document.getElementById("screenGuess");
+        const screenResult = document.getElementById("screenResult");
+
+        const currentQNum = document.getElementById("currentQNum");
+        const answeredQNum = document.getElementById("answeredQNum");
+        const questionCards = document.getElementById("questionCards");
+        const askedQuestionText = document.getElementById("askedQuestionText");
+        const answerDisplay = document.getElementById("answerDisplay");
+
+        const btnMoreQuestion = document.getElementById("btnMoreQuestion");
+        const btnGoGuess = document.getElementById("btnGoGuess");
+        const guessCards = document.getElementById("guessCards");
+        const resultBox = document.getElementById("resultBox");
+        const btnRestart = document.getElementById("btnRestart");
+
+        const btnHistory = document.getElementById("btnHistory");
+        const historyModal = document.getElementById("historyModal");
+        const historyList = document.getElementById("historyList");
+        const btnCloseHistory = document.getElementById("btnCloseHistory");
+
+        function gecmisiRenderEt() {
+            historyList.innerHTML = "";
+            if (motor.gecmis.length === 0) {
+                historyList.innerHTML = '<p style="color:var(--text-dim);font-size:0.85rem;">Henüz bir soru sormadınız.</p>';
+                return;
+            }
+            motor.gecmis.forEach((item, index) => {
+                const soru = sorular.find(s => s.id === item.qId);
+                const cevapSinif = item.cevap === true ? "ans-evet" : (item.cevap === false ? "ans-hayir" : "ans-belki");
+                const cevapMetni = item.cevap === true ? "EVET" : (item.cevap === false ? "HAYIR" : "BAZEN");
+                const satir = document.createElement("div");
+                satir.style.cssText = "margin-bottom:8px;padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);";
+                const baslik = document.createElement("div");
+                baslik.style.cssText = "font-size:0.8rem;color:var(--text-bright);margin-bottom:4px;";
+                baslik.textContent = (index + 1) + ". " + (soru ? soru.metin : "?");
+                const etiket = document.createElement("span");
+                etiket.className = cevapSinif;
+                etiket.style.cssText = "display:inline-block;padding:2px 10px;border-radius:6px;font-size:0.75rem;font-weight:bold;";
+                etiket.textContent = cevapMetni;
+                satir.appendChild(baslik);
+                satir.appendChild(etiket);
+                historyList.appendChild(satir);
+            });
+        }
+
+        btnHistory.addEventListener("click", () => {
+            gecmisiRenderEt();
+            historyModal.classList.remove("hidden");
+        });
+        btnCloseHistory.addEventListener("click", () => {
+            historyModal.classList.add("hidden");
+        });
+
+        function mateceGörseliGuncelle(gorselYolu) {
+            mateceImg.style.opacity = 0;
+            setTimeout(() => {
+                mateceImg.src = gorselYolu;
+                mateceImg.style.opacity = 1;
+            }, 150);
+        }
+
+        function tumEkranlariKapat() {
+            screenQuestionSelect.classList.add("hidden");
+            screenAnswer.classList.add("hidden");
+            screenGuess.classList.add("hidden");
+            screenResult.classList.add("hidden");
+        }
+
+        function oyunuBaslat() {
+            motor.baslat();
+            mevcutSoruSayisi = 1;
+            btnGoGuess.classList.add("hidden");
+            btnGoGuess.textContent = "TAHMİN EDECEĞİM";
+            historyList.innerHTML = "";
+            historyModal.classList.add("hidden");
+            welcomeModal.classList.add("hidden");
+            tumEkranlariKapat();
+            soruSecimEkraniniHazirla();
+        }
+
+        function soruSecimEkraniniHazirla() {
+            tumEkranlariKapat();
+            screenQuestionSelect.classList.remove("hidden");
+            currentQNum.textContent = mevcutSoruSayisi;
+            mateceGörseliGuncelle(MATECE_IMG.MUTLU);
+
+            motor.tur = mevcutSoruSayisi;
+            const secilen3Soru = motor.onerilenSorular();
+
+            questionCards.innerHTML = "";
+            secilen3Soru.forEach(q => {
+                const card = document.createElement("div");
+                card.className = "item-card";
+                card.textContent = q.metin;
+                card.addEventListener("click", () => soruSecildi(q));
+                questionCards.appendChild(card);
+            });
+        }
+
+        function soruSecildi(soru) {
+            const cevap = motor.cevapla(soru);
+
+            tumEkranlariKapat();
+            screenAnswer.classList.remove("hidden");
+            mateceGörseliGuncelle(MATECE_IMG.DUSUNUYOR);
+
+            answeredQNum.textContent = mevcutSoruSayisi;
+            askedQuestionText.textContent = soru.metin;
+
+            if (cevap === true) {
+                answerDisplay.textContent = "Cevap: EVET";
+                answerDisplay.className = "answer-box ans-evet";
+            } else if (cevap === false) {
+                answerDisplay.textContent = "Cevap: HAYIR";
+                answerDisplay.className = "answer-box ans-hayir";
+            } else {
+                answerDisplay.textContent = "Cevap: BAZEN / DURUMA GÖRE";
+                answerDisplay.className = "answer-box ans-belki";
+            }
+
+            // İpucu kutusu (yoksa oluştur)
+            let ipucu = document.getElementById("ipucuKutusu");
+            if (!ipucu) {
+                ipucu = document.createElement("div");
+                ipucu.id = "ipucuKutusu";
+                ipucu.style.cssText = "margin:10px 0;font-size:0.85rem;color:var(--text-dim);text-align:center;";
+                answerDisplay.insertAdjacentElement("afterend", ipucu);
+            }
+            ipucu.textContent = "";
+
+            // Tahmin hakkı 10. soruda açılır. Tek aday kaldıysa daha fazla soru sorulmaz.
+            // 20. sorudan sonra yeni soru sorulamaz.
+            const kalanAday = motor.adaylar().length;
+            if (mevcutSoruSayisi >= 20) {
+                btnMoreQuestion.classList.add("hidden");
+                btnGoGuess.classList.remove("hidden");
+                btnGoGuess.textContent = "SON TAHMİNİMİ YAPACAĞIM";
+            } else if (kalanAday <= 1) {
+                btnMoreQuestion.classList.add("hidden");
+                btnGoGuess.classList.remove("hidden");
+                btnGoGuess.textContent = "TAHMİN EDECEĞİM";
+                ipucu.textContent = "Yeterince ipucu topladınız. Artık tahmin edebilirsiniz.";
+            } else {
+                btnMoreQuestion.classList.remove("hidden");
+                if (mevcutSoruSayisi >= 10) {
+                    btnGoGuess.classList.remove("hidden");
+                    btnGoGuess.textContent = "TAHMİN EDECEĞİM";
+                } else {
+                    btnGoGuess.classList.add("hidden");
+                }
+            }
+        }
+
+        function tahminEkraniniHazirla() {
+            tumEkranlariKapat();
+            screenGuess.classList.remove("hidden");
+            mateceGörseliGuncelle(MATECE_IMG.AHA);
+
+            guessCards.innerHTML = "";
+            motor.tahminSecenekleri().forEach(nesne => {
+                const card = document.createElement("div");
+                card.className = "item-card";
+                card.textContent = nesne.isim;
+                card.addEventListener("click", () => tahminYapildi(nesne.isim));
+                guessCards.appendChild(card);
+            });
+        }
+
+        function tahminYapildi(tahminEdilenIsim) {
+            tumEkranlariKapat();
+            screenResult.classList.remove("hidden");
+
+            if (tahminEdilenIsim === motor.secilen.isim) {
+                mateceGörseliGuncelle(MATECE_IMG.MUTLU);
+                resultBox.textContent = `HARİKA! ${mevcutSoruSayisi}. SORUDA DOĞRU TAHMİN ETTİNİZ: ${motor.secilen.isim.toLocaleUpperCase("tr-TR")}`;
+                resultBox.className = "answer-box ans-evet";
+            } else {
+                mateceGörseliGuncelle(MATECE_IMG.SASKIN);
+                resultBox.textContent = `MAALESEF YANLIŞ! AKLIMDAKİ NESNE: ${motor.secilen.isim.toLocaleUpperCase("tr-TR")}`;
+                resultBox.className = "answer-box ans-hayir";
+            }
+        }
+
+        startBtn.addEventListener("click", oyunuBaslat);
+        btnMoreQuestion.addEventListener("click", () => {
+            mevcutSoruSayisi++;
+            soruSecimEkraniniHazirla();
+        });
+        btnGoGuess.addEventListener("click", tahminEkraniniHazirla);
+        btnRestart.addEventListener("click", oyunuBaslat);
+
+    </script>
+
+    <div style="position:fixed;bottom:10px;left:0;right:0;text-align:center;pointer-events:none;z-index:999">
+        <img src="../img/THlogo3.webp" alt="Tekin Hoca Logo"
+             style="height:32px;opacity:0.35;filter:brightness(1.3);transition:opacity .3s;pointer-events:auto"
+             onmouseover="this.style.opacity='0.7'" onmouseout="this.style.opacity='0.35'">
+    </div>
+</body>
+</html>
