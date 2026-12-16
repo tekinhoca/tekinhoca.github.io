@@ -2,23 +2,23 @@
 // Yeni sayfa eklenince sadece bu dosyayı güncelle.
 
 const MENU_ITEMS = [
-  { label: "Ana Sayfa",            href: "https://tekinhoca.github.io/",
+  { label: "ANA SAYFA",            href: "https://tekinhoca.github.io/",
     title: "Ana",        accent: "Sayfa",               sub: "Matematik · Zekâ Oyunları · Kulübü" },
-  { label: "Hesaplama Araçları",   href: "hesap-araclar.html",
+  { label: "HESAPLAMA ARAÇLARI",   href: "hesap-araclar.html",
     title: "Hesaplama",    accent: "Araçları",           sub: "Formülleri Gör · Örnekleri Karşılaştır · Uygulayarak Öğren" },
-  { label: "Ortaokul Matematik",   href: "ortaokul-matematik.html",
+  { label: "ORTAOKUL MATEMATİK",   href: "ortaokul-matematik.html",
     title: "İnteraktif",   accent: "Ortaokul Matematik", sub: "Eğlen · Keşfet · Uygula · Öğren" },
-  { label: "Mantık-Zekâ Oyunları", href: "html-oyunlar.html",
+  { label: "MANTIK-ZEKÂ OYUNLARI", href: "html-oyunlar.html",
     title: "Mantık ve",    accent: "Zekâ Oyunları",      sub: "Oyna · Düşün · Kendini Geliştir" },
-  { label: "Kulüp Dosyaları",      href: "kulup-dosyalari.html",
+  { label: "KULÜP DOSYALARI",      href: "kulup-dosyalari.html",
     title: "Kulüp",        accent: "Dosyaları",          sub: "Oku · İzle · Keşfet" },
-  { label: "Atatürk ve Matematik", href: "ataturk-matematik.html",
+  { label: "ATATÜRK VE MATEMATİK", href: "ataturk-matematik.html",
     title: "Atatürk ve",   accent: "Matematik",          sub: "Geometri Terimleri · Eğitim Reformu · Dil Devrimi" },
-  { label: "Matematik Tarihi",     href: "matematik-tarihi.html",
+  { label: "MATEMATİK TARİHİ",     href: "matematik-tarihi.html",
     title: "Matematiğin",  accent: "Tarihi",             sub: "Sayıların, Şekillerin ve Fikirlerin Büyük Yolculuğu" },
-  { label: "Estetik Matematik",    href: "estetik-matematik.html",
+  { label: "ESTETİK MATEMATİK",    href: "estetik-matematik.html",
     title: "Estetik",      accent: "Matematik",          sub: "Sayıların Gizli Güzelliği" },
-  { label: "Matematik Hikâyeleri", href: "matematik-hikayeleri.html",
+  { label: "MATEMATİK HİKÂYELERİ", href: "matematik-hikayeleri.html",
     title: "Matematik",    accent: "Hikâyeleri",         sub: "Sayıların Ardındaki Efsaneler · Paradokslar · Deha Anları" },
 ];
 // label: menüde görünen ad. title / accent / sub: kaydırma önizlemesindeki başlık kartı
@@ -31,6 +31,8 @@ const MENU_ITEMS = [
   let saved = 'light';
   try { saved = localStorage.getItem('th-theme') || 'light'; } catch (e) {}
   document.documentElement.setAttribute('data-theme', saved);
+  // Görünüm (Modern/Klasik): kayıtlı değer yoksa veya geçersizse Modern (öznitelik yok)
+  try { if (localStorage.getItem('th-skin') === 'classic') document.documentElement.setAttribute('data-skin', 'classic'); } catch (e) {}
 })();
 
 (function () {
@@ -54,7 +56,9 @@ const MENU_ITEMS = [
     }
 
     a.textContent = item.label;
-    if (item.href === current) { a.className = "active"; a.setAttribute("aria-current", "page"); }
+    // Ana Sayfa'nın href'i tam URL olduğu için ayrıca karşılaştırılır (current: "index.html")
+    const isHome = item.href === "https://tekinhoca.github.io/";
+    if (isHome ? current === "index.html" : item.href === current) { a.className = "active"; a.setAttribute("aria-current", "page"); }
     inner.appendChild(a);
   });
 
@@ -137,6 +141,50 @@ const MENU_ITEMS = [
   });
 
   document.body.appendChild(toggle);
+
+  // ── TARAYICI ÜST ÇUBUĞU RENGİ (theme-color) ──
+  // meta içeriği CSS değişkeni kabul etmez; değer common.css'teki --header-from'dan okunur,
+  // böylece Modern/Klasik rengi tek yerden (common.css) yönetilir.
+  function syncThemeColor() {
+    const color = getComputedStyle(document.documentElement).getPropertyValue("--header-from").trim();
+    if (!color) return;
+    let meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) {
+      meta = document.createElement("meta");
+      meta.name = "theme-color";
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute("content", color);
+  }
+  syncThemeColor();
+
+  // ── GÖRÜNÜM (MODERN / KLASİK) BUTONU ──
+  const skinBtn = document.createElement("button");
+  skinBtn.id = "skin-toggle";
+  skinBtn.textContent = "❖";
+  skinBtn.title = "Modern / Klasik görünüm";
+  skinBtn.setAttribute("aria-label", "Klasik görünüm");
+
+  function isClassic() {
+    return document.documentElement.getAttribute("data-skin") === "classic";
+  }
+  function syncSkinBtn() {
+    skinBtn.setAttribute("aria-pressed", isClassic() ? "true" : "false");
+  }
+  syncSkinBtn();
+
+  skinBtn.addEventListener("click", function () {
+    const next = isClassic() ? "modern" : "classic";
+    if (next === "classic") document.documentElement.setAttribute("data-skin", "classic");
+    else document.documentElement.removeAttribute("data-skin");
+    try { localStorage.setItem("th-skin", next); } catch (e) {}
+    syncSkinBtn();
+    syncThemeColor();
+    // Menü yazı biçimi değiştiği için sticky nav yüksekliğini yeniden ölç
+    if (typeof updateNavHeight === "function") requestAnimationFrame(updateNavHeight);
+  });
+
+  document.body.appendChild(skinBtn);
 })();
 
 // ══════════════════════════════════════════════════════════════
@@ -351,7 +399,7 @@ const MENU_ITEMS = [
     d.setAttribute("aria-hidden", "true");
     d.style.cssText = "position:fixed;top:0;left:0;width:" + W + "px;height:" + H + "px;overflow:hidden;" +
       "z-index:-1;pointer-events:none;transform-origin:0 0;will-change:transform;visibility:hidden;" +
-      "box-shadow:0 0 0 1px rgba(200,150,12,.35),0 0 28px rgba(0,0,0,.35);";
+      "box-shadow:0 0 0 1px rgba(var(--brand-rgb),.38),0 0 28px rgba(0,0,0,.35);";
     d.style.transform = restTransform(dir);
     d.appendChild(buildCard(it));
     html.appendChild(d);

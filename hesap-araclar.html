@@ -3,6 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#142642">
 <title>Tekin Hoca — Hesaplama Araçları</title>
 <link rel="canonical" href="https://tekinhoca.github.io/hesap-araclar.html">
 <meta name="description" content="Akıllı hesap makinesi, birim dönüştürücü, üslü-köklü sayılar, olasılık, trigonometri, logaritma ve integral gibi çok sayıda interaktif hesaplama aracı. Tekin Canıtez.">
@@ -14,6 +15,7 @@
 <meta property="og:url" content="https://tekinhoca.github.io/hesap-araclar.html">
 <link rel="stylesheet" href="fonts/fonts.css">
 <link rel="stylesheet" href="fonts/ss-700.css">
+<link rel="stylesheet" href="fonts/nunito-baloo.css">
 <link rel="stylesheet" href="common.css">
 <script type="application/ld+json">
 {
@@ -25,7 +27,7 @@
   ]
 }
 </script>
-<script>(function(){try{var t=localStorage.getItem('th-theme');if(t)document.documentElement.setAttribute('data-theme',t);}catch(e){}})();</script>
+<script>(function(){try{var t=localStorage.getItem('th-theme');if(t)document.documentElement.setAttribute('data-theme',t);if(localStorage.getItem('th-skin')==='classic')document.documentElement.setAttribute('data-skin','classic');}catch(e){}})();</script>
 <link rel="icon" type="image/x-icon" href="favicon.ico">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
@@ -41,9 +43,9 @@ main { max-width:960px; }
   margin-bottom: 18px;
 }
 .breadcrumb a { color: var(--sepia); text-decoration: none; }
-.breadcrumb a:hover { color: var(--rust); text-decoration: underline; }
-.breadcrumb .current { color: var(--rust); }
-[data-theme="dark"] .breadcrumb .current { color: var(--gold); }
+.breadcrumb a:hover { color: var(--accent-text); text-decoration: underline; }
+.breadcrumb .current { color: var(--accent-text); }
+[data-theme="dark"] .breadcrumb .current { color: var(--accent); }
 
 /* ── KATEGORİYE HIZLI ATLAMA ── */
 .hsa-jump-bar {
@@ -57,20 +59,20 @@ main { max-width:960px; }
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: var(--rust);
+  color: var(--accent-text);
   background: linear-gradient(135deg, var(--cream), var(--aged));
-  border: 1px solid rgba(122,92,30,0.25);
+  border: 1px solid rgba(var(--line-rgb),0.28);
   border-radius: 3px;
   padding: 7px 14px;
   text-decoration: none;
   transition: background 0.2s, border-color 0.2s;
 }
-.hsa-jump-link:hover { background: linear-gradient(135deg, var(--aged), var(--cream)); border-color: rgba(155,53,16,0.4); }
-[data-theme="dark"] .hsa-jump-link { color: var(--gold); }
+.hsa-jump-link:hover { background: linear-gradient(135deg, var(--aged), var(--cream)); border-color: rgba(var(--accent-rgb),0.48); }
+[data-theme="dark"] .hsa-jump-link { color: var(--accent); }
 
 /* ── KATEGORİ VURGU RENGİ (aydınlıkta rust, karanlıkta gold — kontrast için) ── */
 .hsa-section { --hsa-glow: var(--rust); }
-[data-theme="dark"] .hsa-section { --hsa-glow: var(--gold); }
+[data-theme="dark"] .hsa-section { --hsa-glow: var(--accent); }
 
 /* ── KATEGORİYE GELİNDİĞİNDE IŞILTI EFEKTİ ── */
 @keyframes hsaHeadingGlow {
@@ -100,7 +102,7 @@ main { max-width:960px; }
   text-transform: uppercase;
   margin-bottom: 14px;
   padding-bottom: 8px;
-  border-bottom: 1px solid rgba(122,92,30,0.25);
+  border-bottom: 1px solid rgba(var(--line-rgb),0.28);
 }
 .hsa-grid {
   display: grid;
@@ -117,7 +119,7 @@ main { max-width:960px; }
   text-align: center;
   padding: 16px 10px 14px;
   background: linear-gradient(135deg, var(--cream), var(--aged));
-  border: 1px solid rgba(122,92,30,0.22);
+  border: 1px solid rgba(var(--line-rgb),0.24);
   border-radius: 4px;
   text-decoration: none;
   color: var(--ink);
@@ -128,7 +130,7 @@ main { max-width:960px; }
 }
 .hsa-card:hover {
   background: linear-gradient(135deg, var(--aged), var(--cream));
-  border-color: rgba(155,53,16,0.4);
+  border-color: rgba(var(--accent-rgb),0.48);
   transform: translateY(-3px);
   box-shadow: 2px 5px 14px var(--shadow);
 }
@@ -136,13 +138,13 @@ main { max-width:960px; }
   font-family: 'Playfair Display', serif;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--rust);
+  color: var(--accent-text);
   letter-spacing: 0.04em;
   line-height: 1.4;
   text-transform: uppercase;
 }
-[data-theme="dark"] .hsa-card__title { color: var(--gold); }
-[data-theme="dark"] .hsa-card { border-color: rgba(200,150,12,0.2); }
+[data-theme="dark"] .hsa-card__title { color: var(--accent); }
+[data-theme="dark"] .hsa-card { border-color: rgba(var(--accent-rgb),0.28); }
 
 .hsa-card:nth-child(1){animation-delay:0.03s;}.hsa-card:nth-child(2){animation-delay:0.06s;}
 .hsa-card:nth-child(3){animation-delay:0.09s;}.hsa-card:nth-child(4){animation-delay:0.12s;}
@@ -373,7 +375,7 @@ main { max-width:960px; }
 </main>
 
 <footer>
-  <img src="img/THlogo.webp" alt="Tekin Hoca Logo" class="footer-logo">
+  <img src="img/THlogo.webp" alt="Tekin Hoca Logo" class="footer-logo footer-logo-modern" loading="lazy"><img src="img/THlogo3.webp" alt="Tekin Hoca Logo" class="footer-logo footer-logo-classic" loading="lazy">
   <p>© Tekin CANITEZ — Matematik Öğretmeni</p>
   <p style="margin-top:8px;"><a href="hakkimda.html">HAKKIMDA</a></p>
 </footer>
