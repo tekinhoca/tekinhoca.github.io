@@ -54,6 +54,7 @@
       const c = str[i];
 
       if (/\s/.test(c)) { i++; continue; }
+      const bas = i;
 
       // sayı (ondalık nokta içerebilir; virgül önceden noktaya çevrildi)
       if (/[0-9.]/.test(c)) {
@@ -66,7 +67,7 @@
         if (noktaSayisi > 1) {
           throw new Error('Geçersiz sayı biçimi: "' + str.slice(i, j) + '"');
         }
-        tokens.push({ type: 'sayi', value: parseFloat(str.slice(i, j)) });
+        tokens.push({ bas: bas, type: 'sayi', value: parseFloat(str.slice(i, j)) });
         i = j;
         continue;
       }
@@ -75,17 +76,17 @@
       const kalan = str.slice(i).toLowerCase();
       const bulunanFonksiyon = FONKSIYONLAR.find(function (f) { return kalan.startsWith(f); });
       if (bulunanFonksiyon) {
-        tokens.push({ type: 'fonksiyon', value: bulunanFonksiyon });
+        tokens.push({ bas: bas, type: 'fonksiyon', value: bulunanFonksiyon });
         i += bulunanFonksiyon.length;
         continue;
       }
 
-      if (c === '√') { tokens.push({ type: 'fonksiyon', value: 'sqrt' }); i++; continue; }
-      if (c === 'π') { tokens.push({ type: 'sayi', value: Math.PI }); i++; continue; }
-      if (c === 'e') { tokens.push({ type: 'sayi', value: Math.E }); i++; continue; }
+      if (c === '√') { tokens.push({ bas: bas, type: 'fonksiyon', value: 'sqrt' }); i++; continue; }
+      if (c === 'π') { tokens.push({ bas: bas, type: 'sayi', value: Math.PI, sabit: true }); i++; continue; }
+      if (c === 'e') { tokens.push({ bas: bas, type: 'sayi', value: Math.E, sabit: true }); i++; continue; }
 
       if ('+-*/^!%()'.indexOf(c) !== -1) {
-        tokens.push({ type: 'islec', value: c });
+        tokens.push({ bas: bas, type: 'islec', value: c });
         i++;
         continue;
       }
@@ -94,6 +95,13 @@
     }
 
     return tokens;
+  }
+
+  /* ---------- GİZLİ ÇARPMA ----------
+     Parantez, sabit (π, e) veya fonksiyon öncesinde × yazılmamışsa çarpma
+     varsayılır. Açık çarpma ve bölmeyle AYNI önceliktedir: 6÷2(1+2) = 9. */
+  function carpanBaslangiciMi(t) {
+    return !!t && (t.sabit === true || t.type === 'fonksiyon' || (t.type === 'islec' && t.value === '('));
   }
 
   /* ---------- ÖZYİNELEMELİ İNİŞ AYRIŞTIRICI ----------
@@ -127,8 +135,8 @@
 
     function terimAyristir() {
       let deger = oncekAyristir();
-      while (islecMi('*') || islecMi('/')) {
-        const op = ilerle().value;
+      while (islecMi('*') || islecMi('/') || carpanBaslangiciMi(bak())) {
+        const op = carpanBaslangiciMi(bak()) ? '*' : ilerle().value;
         const sag = oncekAyristir();
         deger = (op === '*') ? HM.carp(deger, sag) : HM.bol(deger, sag);
       }
@@ -210,16 +218,37 @@
 
   /* ---------- ANA GİRİŞ NOKTASI ---------- */
 
+  function sembolleriEsitle(metin) {
+    // Her değişim tek karaktere tek karakterdir; konumlar korunur.
+    return metin
+      .replace(/[×xX·]/g, '*')
+      .replace(/[÷:]/g, '/')
+      .replace(/[−–]/g, '-')
+      .replace(/,/g, '.');
+  }
+
+  // Gizli çarpma varsa ifadeyi "×" eklenmiş hâliyle döndürür, yoksa null.
+  function acikYaz(ifadeMetni) {
+    const tokens = tokenize(sembolleriEsitle(ifadeMetni));
+    let sonuc = ifadeMetni;
+    let eklendi = false;
+    for (let i = tokens.length - 1; i > 0; i--) {
+      const o = tokens[i - 1];
+      const degerBitti = o.type === 'sayi' || (o.type === 'islec' && ')!%'.indexOf(o.value) !== -1);
+      if (degerBitti && carpanBaslangiciMi(tokens[i])) {
+        sonuc = sonuc.slice(0, tokens[i].bas) + '×' + sonuc.slice(tokens[i].bas);
+        eklendi = true;
+      }
+    }
+    return eklendi ? sonuc : null;
+  }
+
   function hesapla(ifadeMetni) {
     if (typeof ifadeMetni !== 'string' || ifadeMetni.trim() === '') {
       throw new Error('Boş ifade.');
     }
 
-    const normalize = ifadeMetni
-      .replace(/[×xX·]/g, '*')
-      .replace(/[÷:]/g, '/')
-      .replace(/[−–]/g, '-')
-      .replace(/,/g, '.');
+    const normalize = sembolleriEsitle(ifadeMetni);
 
     const tokens = tokenize(normalize);
     if (tokens.length === 0) {
@@ -249,7 +278,7 @@
 
   /* ---------- DIŞA AKTARIM ---------- */
 
-  const IfadeMotoru = { hesapla: hesapla };
+  const IfadeMotoru = { hesapla: hesapla, acikYaz: acikYaz };
 
   global.IfadeMotoru = IfadeMotoru;
 

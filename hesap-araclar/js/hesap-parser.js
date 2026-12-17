@@ -73,13 +73,14 @@
       // 2^53'ün üstünde kesin tam sayı temsil edilemez: yaklaşık değer, Türkçe bilimsel gösterim
       return '≈ ' + HM.bilimsel(n);
     }
-    // en fazla 4 ondalık basamak, Türkçe virgülle
+    // en fazla 4 ondalık basamak, Türkçe virgülle; yuvarlandıysa "≈"
     const yuvarlak = Math.round(n * 10000) / 10000;
+    const yaklasik = Math.abs(yuvarlak - n) > 1e-9 * Math.max(1, Math.abs(n)) ? '≈ ' : '';
     if (yuvarlak === 0) {
       // 10^-14'ten küçük değerler kayan nokta gürültüsüdür: 0; ondan büyükleri bilimsel gösterim
       return Math.abs(n) < 1e-14 ? '0' : '≈ ' + HM.bilimsel(n);
     }
-    return yuvarlak.toString().replace('.', ',');
+    return yaklasik + yuvarlak.toString().replace('.', ',');
   }
 
   /* ---------- KALIP TANIMLARI ----------
@@ -250,12 +251,12 @@
       }
 
       // Yarım / çeyrek.
-      m = kalan.match(/^yar[ıi]s[ıi](?:n[ıi]n|n[uü]n|inin|ının|unun|ünün)?(?:\s+|$)/i);
+      m = kalan.match(/^yar[ıi]s[ıi](?:n[ıi]n|ndan|nden|n[uü]n|inin|ının|unun|ünün)?(?:\s+|$)/i);
       if (m) {
         deger = HM.bol(deger, 2);
         kalan = kalan.slice(m[0].length).trim(); islemSayisi++; continue;
       }
-      m = kalan.match(/^çeyreğ[ıi](?:n[ıi]n|n[uü]n|inin|ının|unun|ünün)?(?:\s+|$)/i);
+      m = kalan.match(/^çeyreğ[ıi](?:n[ıi]n|ndan|nden|n[uü]n|inin|ının|unun|ünün)?(?:\s+|$)/i);
       if (m) {
         deger = HM.bol(deger, 4);
         kalan = kalan.slice(m[0].length).trim(); islemSayisi++; continue;
@@ -608,7 +609,9 @@
         const n = sayiAl(s, sonuc);
         if (n < 0) throw new Error('Negatif bir sayının karesi gerçek sayılarda negatif olamaz.');
         const kok = Math.sqrt(n);
-        return kok === 0 ? '0' : '±' + sayiFormatla(kok);
+        if (kok === 0) return '0';
+        const k = sayiFormatla(kok);
+        return k.indexOf('≈ ') === 0 ? '≈ ±' + k.slice(2) : '±' + k;
       }),
 
     regexKalip('ters-kupu', 'us_kok',
@@ -623,6 +626,22 @@
       /^(?:\{SAYI\d+\}\s+say[ıi]n[ıi]n\s+)?k[uü]pk[oö]k[uü]\s+\{SAYI(\d+)\}$/i,
       (s, [sonuc]) => HM.us(sayiAl(s, sonuc), 3)),
 
+    /* ---- YÜZDE KAÇI / KAÇTA KAÇI ---- */
+    regexKalip('yuzde-kaci', 'yuzde',
+      /^\{SAYI(\d+)\}\s+y[uü]zde\s+kaç[ıi]\s+\{SAYI(\d+)\}$/i,
+      (s, [a, b]) => '%' + sayiFormatla(HM.yuzdeKac(sayiAl(s, b), sayiAl(s, a)))),
+    regexKalip('yuzde-kaci-sonda', 'yuzde',
+      /^\{SAYI(\d+)\},?\s+\{SAYI(\d+)\}\s+y[uü]zde\s+kaç[ıi](?:d[ıi]r)?$/i,
+      (s, [a, b]) => '%' + sayiFormatla(HM.yuzdeKac(sayiAl(s, a), sayiAl(s, b)))),
+    regexKalip('kacta-kaci', 'kesir',
+      /^\{SAYI(\d+)\}\s+kaçta\s+kaç[ıi]\s+\{SAYI(\d+)\}$/i,
+      (s, [a, b]) => {
+        const r = HM.oranSadelestir(sayiAl(s, b), sayiAl(s, a));
+        return r.a + '/' + r.b;
+      }),
+    regexKalip('karekok-once', 'us_kok', /^karek[oö]k\s+\{SAYI(\d+)\}$/i,
+      (s, [a]) => HM.kok(sayiAl(s, a), 2)),
+
     /* ---- TERS FAKTÖRİYEL ---- */
     {
       id: 'ters-faktoriyel',
@@ -633,6 +652,7 @@
       },
       hesapla: function (s, [sonuc]) {
         const hedef = sayiAl(s, sonuc);
+        if (hedef === 1) return '0 veya 1';
         if (hedef < 1 || !Number.isInteger(hedef)) {
           throw new Error('Faktöriyel sonucu pozitif bir tam sayı olmalı.');
         }
@@ -648,23 +668,23 @@
 
     /* ---- YÜZDE (özel biçimler önce, genel biçim en sonda) ---- */
     regexKalip('yuzde-artirilirsa', 'yuzde',
-      /^\{SAYI(\d+)\}(?:\s+\S+)*?\s+y[uü]zde\s+\{SAYI(\d+)\}\s+art[ıi]r[ıi]l[ıi]rsa$/i,
+      /^\{SAYI(\d+)\}(?:\s+(?:say[ıi](?:s[ıi])?(?:n[ıi]n)?|lira\S*|tl\S*|kişi\S*|ürün\S*|fiyat\S*))*\s+y[uü]zde\s+\{SAYI(\d+)\}\s+art[ıi]r[ıi]l[ıi]rsa$/i,
       (s, [a, b]) => HM.yuzdeArtir(sayiAl(s, a), sayiAl(s, b))),
 
     regexKalip('yuzde-azaltilirsa', 'yuzde',
-      /^\{SAYI(\d+)\}(?:\s+\S+)*?\s+y[uü]zde\s+\{SAYI(\d+)\}\s+azalt[ıi]l[ıi]rsa$/i,
+      /^\{SAYI(\d+)\}(?:\s+(?:say[ıi](?:s[ıi])?(?:n[ıi]n)?|lira\S*|tl\S*|kişi\S*|ürün\S*|fiyat\S*))*\s+y[uü]zde\s+\{SAYI(\d+)\}\s+azalt[ıi]l[ıi]rsa$/i,
       (s, [a, b]) => HM.yuzdeAzalt(sayiAl(s, a), sayiAl(s, b))),
 
     regexKalip('yuzde-fazlasi', 'yuzde',
-      /^\{SAYI(\d+)\}(?:\s+\S+)*?\s+y[uü]zde\s+\{SAYI(\d+)\}\s+fazlas[ıi]$/i,
+      /^\{SAYI(\d+)\}(?:\s+(?:say[ıi](?:s[ıi])?(?:n[ıi]n)?|lira\S*|tl\S*|kişi\S*|ürün\S*|fiyat\S*))*\s+y[uü]zde\s+\{SAYI(\d+)\}\s+fazlas[ıi]$/i,
       (s, [a, b]) => HM.yuzdeArtir(sayiAl(s, a), sayiAl(s, b))),
 
     regexKalip('yuzde-eksigi', 'yuzde',
-      /^\{SAYI(\d+)\}(?:\s+\S+)*?\s+y[uü]zde\s+\{SAYI(\d+)\}\s+eksi(?:ği|si)$/i,
+      /^\{SAYI(\d+)\}(?:\s+(?:say[ıi](?:s[ıi])?(?:n[ıi]n)?|lira\S*|tl\S*|kişi\S*|ürün\S*|fiyat\S*))*\s+y[uü]zde\s+\{SAYI(\d+)\}\s+eksi(?:ği|si)$/i,
       (s, [a, b]) => HM.yuzdeAzalt(sayiAl(s, a), sayiAl(s, b))),
 
     regexKalip('yuzde-temel', 'yuzde',
-      /^\{SAYI(\d+)\}(?:\s+\S+)*?\s+y[uü]zde\s+\{SAYI(\d+)\}$/i,
+      /^\{SAYI(\d+)\}(?:\s+(?:say[ıi](?:s[ıi])?(?:n[ıi]n)?|lira\S*|tl\S*|kişi\S*|ürün\S*|fiyat\S*))*\s+y[uü]zde\s+\{SAYI(\d+)\}$/i,
       (s, [a, b]) => HM.yuzdeninDegeri(sayiAl(s, a), sayiAl(s, b))),
 
     /* ---- YÜZDE İŞARETİYLE ("%" doğrudan sayıya bitişik, "yüzde" kelimesi yok) ---- */
@@ -790,7 +810,7 @@
       /^\{SAYI(\d+)\}(?:\s+ile)?\s+\{SAYI(\d+)\}(?:'?[a-zçğıöşü]*)?\s+ebob'?[a-zçğıöşü]*$/i,
       (s, [a, b]) => HM.ebob(sayiAl(s, a), sayiAl(s, b))),
     regexKalip('ekok', 'sayi_teorisi',
-      /^\{SAYI(\d+)\}(?:\s+ile)?\s+\{SAYI(\d+)\}(?:'?[a-zçğıöşü]*)?\s+ekok[a-zçğıöşü]*$/i,
+      /^\{SAYI(\d+)\}(?:\s+ile)?\s+\{SAYI(\d+)\}(?:'?[a-zçğıöşü]*)?\s+ekok'?[a-zçğıöşü]*$/i,
       (s, [a, b]) => HM.ekok(sayiAl(s, a), sayiAl(s, b))),
 
     /* ---- ASAL ÇARPANLAR / BÖLENLER / ASAL TESTİ ---- */
@@ -849,6 +869,66 @@
     return bulunanlar;
   }
 
+  /* ---------- SABİTLER (π, altın oran) VE SEMBOLİK İFADELER ---------- */
+
+  const PHI = (1 + Math.sqrt(5)) / 2;
+  const PI_YAZI = String(Math.PI).replace('.', ',');
+  const PHI_YAZI = String(PHI).replace('.', ',');
+
+  // "pi kaç", "ALTİN ORAN KACTIR?" vb. Eşleştirmede ı=i ve ç=c sayılır.
+  function sabitSorgusu(kucuk) {
+    const s = kucuk.replace(/ı/g, 'i').replace(/ç/g, 'c').trim();
+    const son = '(?:\\s*say[i](?:si)?)?(?:\\s*(?:kac(?:tir)?|nedir))?\\s*[?!.]*$';
+    if (new RegExp('^(?:pi|π)' + son).test(s)) return 'π ≈ ' + Math.PI.toFixed(10).replace('.', ',');
+    if (new RegExp('^(?:altin\\s*orani?|φ)' + son).test(s)) return 'φ ≈ ' + PHI.toFixed(10).replace('.', ',');
+    return null;
+  }
+
+  // "120'yi altın orana göre böl"
+  function altinBolme(kucuk) {
+    const m = kucuk.trim().match(/^(\d+(?:[.,]\d+)*)\s*'?(?:y?[ıiuü])?\s+alt[ıi]n\s+orana\s+göre\s+(?:böl|ay[ıi]r)(?:ün|in|[ıi]n)?\s*[?!.]*$/);
+    if (!m) return null;
+    const n = TRN.sayiCozumle(m[1]);
+    const buyuk = n / PHI;
+    return sayiFormatla(buyuk) + ' ve ' + sayiFormatla(n - buyuk);
+  }
+
+  function sabitleriYerlestir(kucuk) {
+    return kucuk
+      .replace(/(^|[^a-zçğıöşü\d])(?:p[iı](?:\s*say[ıi](?:s[ıi])?)?|π)('?n[ıi]n)?(?![a-zçğıöşü])/g,
+        (t, on, ek) => on + PI_YAZI + (ek ? "'nin" : ''))
+      .replace(/(^|[^a-zçğıöşü\d])(?:alt[ıi]n\s*oran(?:\s*say[ıi](?:s[ıi])?)?|φ)('?(?:[ıi]n[ıi]n|n[ıi]n|[ıi]n|[ıi]))?(?![a-zçğıöşü])/g,
+        (t, on, ek) => on + PHI_YAZI + (ek && /n/.test(ek) ? "'nin" : ''));
+  }
+
+  // "5 + 3 + 2" gibi yalnızca sembollerden oluşan ifadeler IfadeMotoru'na gider.
+  function sembolikHesapla(metin) {
+    let s = sonEkleriTemizle(metin.trim()).replace(/\s*=\s*\??$/, '');
+    // "-5 artı 3", "5 kere 6": sözcük işleçlerini sembole çevir.
+    if (/(?:artı|arti|eksi|çarpı|carpi|kere|bölü|bolu)(?![a-zçğıöşü])/.test(s)) {
+      s = TRN._yaziSayiEkleriniNormallestir(s)
+        .replace(/(^|[^a-zçğıöşü])(artı|arti|eksi|çarpı|carpi|kere|bölü|bolu)(?![a-zçğıöşü])/g,
+          (t, on, sozcuk) => on + ({ a: '+', e: '-', b: '÷' }[sozcuk[0]] || '×'));
+    }
+    // Arasında işlem olmayan iki sayı varsa sözel kalıplara bırak.
+    if (/[\d.,]\s+[\d.,]/.test(s)) return null;
+    if (!global.IfadeMotoru || !/^[\d\s.,+\-−*x×\/÷^!()√πφ]+$/.test(s) || !/[+\-−*x×\/÷^!√(]|\d\s*π/.test(s)) {
+      return null;
+    }
+    // Akıllı modülün kuralı: 1.234 binlik yazımdır.
+    const ifade = s
+      .replace(/(^|[^\d.,])([1-9]\d{0,2}(?:\.\d{3})+)(?![\d.])/g, (t, on, sayi) => on + sayi.replace(/\./g, ''))
+      .replace(/φ/g, '(' + PHI_YAZI + ')');
+    try {
+      const sonuc = sayiFormatla(global.IfadeMotoru.hesapla(ifade));
+      const acik = global.IfadeMotoru.acikYaz(ifade);
+      return { basarili: true, tur: 'dort_islem', kalipId: 'sembolik', sonuc: sonuc,
+        yorum: acik ? acik.split('(' + PHI_YAZI + ')').join('φ') : undefined };
+    } catch (e) {
+      return { basarili: false, tur: 'dort_islem', mesaj: e.message };
+    }
+  }
+
   /* ---------- ANA GİRİŞ NOKTASI ---------- */
 
   /**
@@ -870,7 +950,15 @@
       };
     }
 
-    const normallesme = TRN.metniNormallestir(girdiMetni);
+    const kucuk = girdiMetni.toLocaleLowerCase('tr-TR').replace(/[’‘]/g, "'");
+    const sabit = sabitSorgusu(kucuk) || altinBolme(kucuk);
+    if (sabit) {
+      return { basarili: true, tur: 'sabit', kalipId: 'sabit', sonuc: sabit };
+    }
+    const sembolik = sembolikHesapla(kucuk);
+    if (sembolik) return sembolik;
+
+    const normallesme = TRN.metniNormallestir(sabitleriYerlestir(kucuk));
     const metin = sonEkleriTemizle(normallesme.normalizedText);
     const sayilar = normallesme.sayilar;
 
@@ -920,7 +1008,8 @@
             basarili: true,
             tur: kalip.tur,
             kalipId: kalip.id,
-            sonuc: sonucMetni
+            sonuc: sonucMetni,
+            aciklama: sonucMetni === '0 veya 1' ? '0! = 1 ve 1! = 1' : undefined
           };
         } catch (e) {
           return {

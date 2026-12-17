@@ -172,7 +172,7 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
   <img src="../img/THlogo1.webp" alt="TekinHoca Logo" style="max-width:100%;display:block;border-radius:10px;">
   <div class="titles" style="text-align:right;flex:1;">
     <h1>Hesap Makinesi - v1.5</h1>
-    <p>Ne hesaplamak istersen günlük dilde yaz, ya da klasik tuşlarla hesapla</p>
+    <p>Ne hesaplamak isterseniz günlük dilde yazın ya da klasik tuşlarla hesaplayın</p>
   </div>
 </header>
 <p class="breadcrumb">
@@ -240,6 +240,12 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
         <button class="ornek-btn" data-sorgu="84 ile 126'nın EKOK'u">84 ile 126'nın EKOK'u</button>
       </div>
       <div class="ornek-grup">
+        <div class="ornek-baslik">Sabitler</div>
+        <button class="ornek-btn" data-sorgu="pi kaç">pi kaç</button>
+        <button class="ornek-btn" data-sorgu="altın oran kaç">altın oran kaç</button>
+        <button class="ornek-btn" data-sorgu="120'yi altın orana göre böl">120'yi altın orana göre böl</button>
+      </div>
+      <div class="ornek-grup">
         <div class="ornek-baslik">Sayılar</div>
         <button class="ornek-btn" data-sorgu="360'ın asal çarpanları">360'ın asal çarpanları</button>
         <button class="ornek-btn" data-sorgu="7 faktöriyel">7 faktöriyel</button>
@@ -249,7 +255,7 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
 
     <div class="right-col">
       <div class="panel">
-        <div class="ahm-baslik">Ne hesaplamak istiyorsun?</div>
+        <div class="ahm-baslik">Ne hesaplamak istiyorsunuz?</div>
         <div class="ahm-alt">İsterseniz işlemi günlük dilde yazabilirsiniz.</div>
         <form id="ahmForm" autocomplete="off">
           <div class="ahm-input-row">
@@ -372,6 +378,14 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
     'ekok': { href: 'ebob_ekok.html', metin: 'Adım adım öğrenmek için EBOB-EKOK aracına bakın →' }
   };
 
+  function yorumEkle(hedef, ifade) {
+    const not = document.createElement('div');
+    not.className = 'rb-label';
+    not.style.textTransform = 'none';
+    not.textContent = ifade;
+    hedef.appendChild(not);
+  }
+
   function sonucGoster(sonuc) {
     if (sonuc.basarili) {
       const baglanti = CAPRAZ_BAGLANTILAR[sonuc.kalipId];
@@ -380,6 +394,8 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
         (baglanti ? '<a class="rb-link" href="' + baglanti.href + '"></a>' : '') + '</div>';
       sonucAlani.querySelector('.rb-val').textContent = sonuc.sonuc;
       if (baglanti) sonucAlani.querySelector('.rb-link').textContent = baglanti.metin;
+      if (sonuc.yorum) yorumEkle(sonucAlani.querySelector('.result-banner'), 'Yorumlanan işlem: ' + sonuc.yorum);
+      if (sonuc.aciklama) yorumEkle(sonucAlani.querySelector('.result-banner'), sonuc.aciklama);
     } else if (sonuc.tur === 'yakin_eslesme') {
       sonucAlani.innerHTML = '<div class="oneri-banner"><div class="oneri-mesaj"></div><div class="oneri-liste"></div></div>';
       sonucAlani.querySelector('.oneri-mesaj').textContent = sonuc.mesaj;
@@ -634,6 +650,8 @@ footer p{font-size:0.78rem;color:var(--text-dim);font-family:'DM Sans',sans-seri
       } else {
         klasikSonucSatiri.textContent = '= ' + klasikSayiMetni(sonuc, ifade);
       }
+      const acik = IfadeMotoru.acikYaz(ifade);
+      if (acik) yorumEkle(klasikSonucSatiri, 'Yorumlanan işlem: ' + acik);
       klasikSonucSatiri.className = 'klasik-sonuc-satiri basarili';
     } catch (e) {
       klasikSonucSatiri.textContent = e.message;

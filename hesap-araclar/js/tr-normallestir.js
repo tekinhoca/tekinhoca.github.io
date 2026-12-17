@@ -109,7 +109,7 @@
   function sayiSozcuguMu(s) {
     return Object.prototype.hasOwnProperty.call(BIRLER, s) ||
            Object.prototype.hasOwnProperty.call(ONLAR, s) ||
-           s === 'yüz' || s === 'yuz' || s === 'bin';
+           s === 'yüz' || s === 'yuz' || s === 'bin' || s === 'milyon';
   }
 
   function sayiSozcuguGovdeVeEk(s) {
@@ -138,6 +138,7 @@
     if (Object.prototype.hasOwnProperty.call(ONLAR, k)) return ONLAR[k];
     if (k === 'yüz' || k === 'yuz') return 100;
     if (k === 'bin') return 1000;
+    if (k === 'milyon') return 1000000;
     return null;
   }
 
@@ -165,7 +166,15 @@
       if (basit == null) return null;
       herhangiBirSayi = true;
 
-      if (basit === 100) {
+      // Sırasız sayı sözcükleri (ör. "bir iki") tek sayı sayılmaz.
+      if ((basit > 0 && basit < 10 && grup % 10 !== 0) ||
+          (basit >= 10 && basit < 100 && grup % 100 !== 0) ||
+          (basit === 100 && grup > 9)) return null;
+
+      if (basit === 1000000) {
+        toplam += (grup || 1) * 1000000;
+        grup = 0;
+      } else if (basit === 100) {
         grup = (grup || 1) * 100;
       } else if (basit === 1000) {
         toplam += (grup || 1) * 1000;
@@ -320,7 +329,7 @@
       // İlk sözcük zaten ekliyse ("yirminin", "yüzün" gibi),
       // sonraki sözcüğü aynı sayının parçası kabul etme.
       if (!ilkGovdeVeEk.ek) {
-        while (j < tokens.length && aday.length < 4) {
+        while (j < tokens.length && aday.length < 20) {
           if (/^\s+$/.test(tokens[j])) {
             j++;
             continue;
@@ -396,7 +405,7 @@
   // Tek bir eşleşmede: [ % işareti ] [ sayı ] [ kesme ] [ bitişik ek (ör. nin, i, ün, ye) ]
   const SAYI_DESENI = new RegExp(
     "(%\\s*)?" +
-    "(\\d{1,3}(?:\\.\\d{3})+(?:,\\d+)?|\\d+(?:[.,]\\d+)?)" +
+    "(\\d{1,3}(?:\\.\\d{3})+(?!\\d)(?:,\\d+)?|\\d+(?:[.,]\\d+)?)" +
     "([\'\u2018\u2019]?)" +
     "([a-zçğıöşü]{0,6})",
     "gi"
@@ -415,7 +424,7 @@
     const sayilar = [];
     let index = 0;
 
-    const calisilanMetin = yaziSayiEkleriniNormallestir(metin.toLocaleLowerCase('tr-TR'));
+    const calisilanMetin = yaziSayiEkleriniNormallestir(metin.toLocaleLowerCase('tr-TR').replace(/[’‘]/g, "'"));
 
     const normalizedText = calisilanMetin.replace(
       SAYI_DESENI,
